@@ -2,6 +2,8 @@
 
 O conversor lê FLACs e gera sete representações tempo-frequência para o ASVspoof 2019 PA Real e o ASVspoof 2021 PA. Também aceita o PA simulado de 2019, usado no desafio original. A estrutura segue o projeto de referência, com uma pasta por representação, caminho relativo preservado e imagens sem eixos nem bordas. [Gerador em lote do projeto de referência](https://github.com/poledna0/ASVspoof-Spectrogram/blob/main/espectograma/main.py)
 
+Para começar pelos conceitos de replay, espectrograma, CMR e mistura de especialistas, veja o [guia introdutório do MoE](README-MOE.md).
+
 ## Instalação e execução
 
 Use Python 3.10 ou mais recente. A partir da raiz do repositório, instale as dependências em um ambiente virtual. Deixe `ffmpeg` disponível no `PATH` para processar FLACs que o SoundFile não consegue ler, como a amostra PA 2019 do projeto de referência.
