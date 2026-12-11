@@ -17,7 +17,7 @@ from matplotlib import colormaps
 from PIL import Image
 from tqdm import tqdm
 
-from representacoes import JANELAS, TAXA, TIPOS, gerar_representacoes
+from representacoes import BASES, TAXA, TIPOS, gerar_representacoes
 
 
 def inteiro_positivo(valor):
@@ -97,7 +97,7 @@ def converter(caminho, raiz, opcoes):
         puladas = len(destinos) - len(pendentes)
         if pendentes:
             audio = carregar_audio(caminho)
-            for tipo, matriz in gerar_representacoes(audio, opcoes.base, pendentes):
+            for tipo, matriz in gerar_representacoes(audio, pendentes):
                 salvar_imagem(matriz, tipo, pendentes[tipo], opcoes.tamanho)
                 gravadas += 1
     except (OSError, RuntimeError, ValueError) as erro:
@@ -138,7 +138,7 @@ def processar_resultados(resultados):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", choices=JANELAS, required=True, help="Perfil do ASVspoof.")
+    parser.add_argument("--base", choices=BASES, required=True, help="Base PA do ASVspoof.")
     parser.add_argument("--entrada", type=Path, required=True, help="Raiz dos dados ou um FLAC.")
     parser.add_argument("--saida", type=Path, required=True, help="Raiz das imagens.")
     parser.add_argument("--tipos", nargs="+", choices=TIPOS, default=TIPOS, help="Padrão: todos.")
