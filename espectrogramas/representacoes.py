@@ -5,12 +5,14 @@ from functools import lru_cache
 
 import librosa
 import numpy as np
-from scipy.signal import get_window, welch
+from scipy.fft import rfft
+from scipy.signal import get_window
+from scipy.signal.windows import dpss
 
 
 TAXA = 16_000
 BASES = ("2019-pa-real", "2021-pa", "2019-pa")
-TIPOS = ("stft", "logmel", "cqt", "loglfb", "group_delay", "fase", "psd")
+TIPOS = ("stft", "stft_alta", "multitaper", "lpc", "group_delay", "logmel", "cqt")
 
 
 @dataclass(frozen=True)
@@ -23,7 +25,9 @@ class Janela:
 
 JANELA_STFT = Janela(2048, 800, 320, "hamming")
 JANELA_MEL = Janela(1024, 1024, 128, "hann")
-JANELA_LFB = Janela(1024, 480, 320, "hann")
+JANELA_LPC = Janela(1024, 512, 160, "hann")
+FREQUENCIA_CORTE = 4_000
+ORDEM_LPC = 20
 
 
 def stft(audio, janela, pesos=None):
@@ -50,12 +54,30 @@ def log_potencia(potencia):
 
 
 @lru_cache(maxsize=1)
-def banco_linear():
-    frequencias = librosa.fft_frequencies(sr=TAXA, n_fft=JANELA_LFB.fft)
-    bordas = np.linspace(0, TAXA / 2, 62)
-    centros = bordas[1:-1, None]
-    largura = bordas[1] - bordas[0]
-    return np.maximum(1 - np.abs(frequencias - centros) / largura, 0).astype(np.float32)
+def janelas_multitaper():
+    return dpss(JANELA_STFT.tamanho, NW=2.5, Kmax=4, sym=False, norm=2).astype(np.float32)
+
+
+def espectro_multitaper(audio):
+    janelas = janelas_multitaper()
+    potencias = (np.abs(stft(audio, JANELA_STFT, pesos)) ** 2 for pesos in janelas)
+    return log_potencia(sum(potencias) / len(janelas))
+
+
+def espectro_lpc(audio):
+    janela = JANELA_LPC
+    sinal = np.pad(audio, janela.tamanho // 2)
+    quadros = np.lib.stride_tricks.sliding_window_view(sinal, janela.tamanho)[::janela.passo]
+    quadros = quadros * get_window(janela.tipo, janela.tamanho)
+    coeficientes = librosa.lpc(quadros, order=ORDEM_LPC)
+
+    # O numerador da envoltória é a potência do erro de predição de cada quadro.
+    amostras = np.lib.stride_tricks.sliding_window_view(quadros, ORDEM_LPC + 1, axis=-1)
+    residuos = np.einsum("ftl,fl->ft", amostras, coeficientes[:, ::-1])
+    variancia = np.mean(residuos ** 2, axis=-1)
+    denominador = np.abs(rfft(coeficientes, n=janela.fft, axis=-1)) ** 2
+    potencia = variancia[:, None] / np.maximum(denominador, np.finfo(denominador.dtype).eps)
+    return log_potencia(potencia.T)
 
 
 def atraso_de_grupo(audio, espectro, potencia, janela):
@@ -78,35 +100,25 @@ def espectro_cqt(audio):
     return log_potencia(np.abs(espectro[:, :quadros]) ** 2)
 
 
-def espectro_psd(audio):
-    janela = JANELA_STFT
-    passo_interno = janela.passo // 2
-    bloco = janela.tamanho + 2 * passo_interno
-    sinal = np.pad(audio, bloco // 2)
-    quadros = np.lib.stride_tricks.sliding_window_view(sinal, bloco)[::janela.passo]
-    _, densidade = welch(
-        quadros,
-        fs=TAXA,
-        window=janela.tipo,
-        nperseg=janela.tamanho,
-        noverlap=janela.tamanho - passo_interno,
-        nfft=janela.fft,
-        scaling="density",
-    )
-    return log_potencia(densidade.T)
-
-
 def gerar_representacoes(audio, tipos):
-    if {"stft", "group_delay", "fase"}.intersection(tipos):
+    if {"stft", "stft_alta", "group_delay"}.intersection(tipos):
         espectro = stft(audio, JANELA_STFT)
         potencia = np.abs(espectro) ** 2
-        if "stft" in tipos:
-            yield "stft", log_potencia(potencia)
+        if "stft" in tipos or "stft_alta" in tipos:
+            mapa = log_potencia(potencia)
+            if "stft" in tipos:
+                yield "stft", mapa
+            if "stft_alta" in tipos:
+                bin_inicial = FREQUENCIA_CORTE * JANELA_STFT.fft // TAXA
+                yield "stft_alta", mapa[bin_inicial:]
         if "group_delay" in tipos:
             yield "group_delay", atraso_de_grupo(audio, espectro, potencia, JANELA_STFT)
-        if "fase" in tipos:
-            fase = np.where(potencia > potencia.max() * 1e-8, np.angle(espectro), 0)
-            yield "fase", (fase + np.pi) / (2 * np.pi)
+
+    if "multitaper" in tipos:
+        yield "multitaper", espectro_multitaper(audio)
+
+    if "lpc" in tipos:
+        yield "lpc", espectro_lpc(audio)
 
     if "logmel" in tipos:
         potencia = np.abs(stft(audio, JANELA_MEL)) ** 2
@@ -115,12 +127,5 @@ def gerar_representacoes(audio, tipos):
         )
         yield "logmel", log_potencia(mel)
 
-    if "loglfb" in tipos:
-        potencia = np.abs(stft(audio, JANELA_LFB)) ** 2
-        yield "loglfb", log_potencia(banco_linear() @ potencia)
-
     if "cqt" in tipos:
         yield "cqt", espectro_cqt(audio)
-
-    if "psd" in tipos:
-        yield "psd", espectro_psd(audio)

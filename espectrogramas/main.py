@@ -4,7 +4,7 @@ import argparse
 import os
 import subprocess
 import sys
-from functools import lru_cache, partial
+from functools import partial
 from itertools import chain
 from multiprocessing import Pool
 from pathlib import Path
@@ -18,6 +18,9 @@ from PIL import Image
 from tqdm import tqdm
 
 from representacoes import BASES, TAXA, TIPOS, gerar_representacoes
+
+
+PALETA = colormaps["magma"](np.linspace(0, 1, 256), bytes=True)[:, :3].tobytes()
 
 
 def inteiro_positivo(valor):
@@ -57,18 +60,12 @@ def carregar_audio(caminho):
     return audio
 
 
-@lru_cache(maxsize=2)
-def paleta(nome):
-    cores = colormaps[nome](np.linspace(0, 1, 256), bytes=True)
-    return cores[:, :3].tobytes()
-
-
-def salvar_imagem(matriz, tipo, destino, tamanho):
+def salvar_imagem(matriz, destino, tamanho):
     pixels = np.rint(np.clip(matriz[::-1], 0, 1) * 255).astype(np.uint8)
     imagem = Image.fromarray(pixels)
     if tamanho:
         imagem = imagem.resize(tamanho, Image.Resampling.NEAREST)
-    imagem.putpalette(paleta("twilight" if tipo == "fase" else "magma"))
+    imagem.putpalette(PALETA)
 
     destino.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=destino.parent, suffix=".tmp", delete=False) as arquivo:
@@ -98,7 +95,7 @@ def converter(caminho, raiz, opcoes):
         if pendentes:
             audio = carregar_audio(caminho)
             for tipo, matriz in gerar_representacoes(audio, pendentes):
-                salvar_imagem(matriz, tipo, pendentes[tipo], opcoes.tamanho)
+                salvar_imagem(matriz, pendentes[tipo], opcoes.tamanho)
                 gravadas += 1
     except (OSError, RuntimeError, ValueError) as erro:
         return gravadas, puladas, f"{caminho} -> {erro}"
