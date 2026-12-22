@@ -208,6 +208,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", choices=BASES, required=True, help="Base PA do ASVspoof.")
     parser.add_argument("--entrada", type=Path, required=True, help="Raiz dos dados ou um FLAC.")
+    parser.add_argument("--raiz", type=Path, help="Raiz usada para preservar os caminhos relativos da base.")
     parser.add_argument("--saida", type=Path, required=True, help="Raiz das imagens.")
     parser.add_argument("--tipos", nargs="+", choices=TIPOS, default=TIPOS, help="Padrão: todos.")
     parser.add_argument("--formato", choices=("png", "jpg", "npz"), default="png", help="Padrão: PNG.")
@@ -234,6 +235,11 @@ def main():
         parser.error("--saida deve ficar fora de --entrada")
     if opcoes.saida.exists() and not opcoes.saida.is_dir():
         parser.error("--saida deve ser um diretório")
+    raiz = opcoes.raiz.resolve() if opcoes.raiz else (
+        opcoes.entrada if opcoes.entrada.is_dir() else opcoes.entrada.parent
+    )
+    if not raiz.is_dir() or not opcoes.entrada.is_relative_to(raiz):
+        parser.error("--raiz deve ser um diretório que contém --entrada")
     if opcoes.espaco_minimo_gb:
         opcoes.saida.mkdir(parents=True, exist_ok=True)
         if shutil.disk_usage(opcoes.saida).free < opcoes.espaco_minimo_gb * 10**9:
@@ -246,7 +252,6 @@ def main():
         parser.error("nenhum FLAC encontrado na entrada")
     audios = chain((primeiro,), audios)
 
-    raiz = opcoes.entrada if opcoes.entrada.is_dir() else opcoes.entrada.parent
     tarefa = partial(converter_com_origem, raiz=raiz, opcoes=opcoes)
     if opcoes.trabalhadores == 1:
         gravadas, puladas, falhas = processar_resultados(map(tarefa, audios), opcoes, raiz)

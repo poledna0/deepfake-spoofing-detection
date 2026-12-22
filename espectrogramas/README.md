@@ -22,6 +22,33 @@ No Windows, rode os comandos abaixo. No Linux, use `.venv/bin/python` em lugar d
 
 Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real`, use a raiz dos áudios da extensão PA Real. No PA 2021, use a raiz do conjunto oficial de avaliação. Se também tiver o pacote `PA.zip` do desafio de 2019, use `--base 2019-pa` e aponte para a pasta que contém `ASVspoof2019_PA_train`, `ASVspoof2019_PA_dev` e `ASVspoof2019_PA_eval`. A busca é recursiva. Também é possível passar um único FLAC em `--entrada` para testar. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [PA 2021](https://zenodo.org/records/4834716)
 
+### Configuração por máquina
+
+Para rodar os lotes em máquinas diferentes, edite [config.txt](config.txt). Na seção `[geral]`, informe o diretório de saída, formato (`png`, `npz` ou `jpg`), resolução, número de processos, tipos e espaço mínimo livre. Na seção `[entradas]`, deixe sem `#` somente as partições que serão processadas naquela máquina. Informe o caminho absoluto até a pasta `flac` de cada uma. O exemplo vem configurado para o `dev` de 2019 no servidor capvaresca, com saída em `/home/henrique/raid/pibic-espectrogramas`. O caminho do eval de 2021 está comentado para ser confirmado antes de ativar.
+
+```bash
+python espectrogramas/gerar.py
+```
+
+Se preferir manter uma configuração própria para cada máquina, copie `config.txt` para outro arquivo e informe seu caminho ao executar.
+
+```bash
+python espectrogramas/gerar.py --config /caminho/config-maquina.txt
+```
+
+O treino e o desenvolvimento usam `treino_2019` e `dev_2019`. `eval_2019` permite avaliar o PA 2019 e `eval_2021` é a avaliação externa. O gerador preserva as partições mesmo quando cada máquina recebe diretamente o caminho da pasta `flac`. Por exemplo, com o formato PNG, a saída em `/home/henrique/raid/pibic-espectrogramas` fica assim:
+
+```text
+stft/2019-pa/ASVspoof2019_PA_train/flac/PA_T_0000001.png
+stft/2019-pa/ASVspoof2019_PA_dev/flac/PA_D_0000001.png
+stft/2019-pa/ASVspoof2019_PA_eval/flac/PA_E_0000001.png
+stft/2021-pa/flac/PA_E_1000001.png
+```
+
+No formato NPZ, o diretório do tipo (`stft`, por exemplo) passa a ser `npz` e a extensão passa a `.npz`. Os identificadores continuam correspondendo aos protocolos originais. Para uma configuração compartilhada entre máquinas, use as mesmas opções de formato, tamanho e tipos. Os caminhos relativos em `config.txt` são resolvidos em relação à pasta do próprio arquivo de configuração.
+
+O `catalogo_pa.py` também aceita o caminho direto até `flac` do PA 2021, mantendo os mesmos caminhos de saída que o gerador configurado.
+
 ### Geração integral em PNG na máquina de processamento
 
 Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. A resolução padrão é **224 × 224**, compatível com as dimensões de entrada usadas com frequência em redes pré-treinadas do Keras. [Keras Applications](https://keras.io/api/applications/)
@@ -46,6 +73,7 @@ O catálogo guarda uma coluna com o caminho de cada uma das sete representaçõe
 | `--trabalhadores 4` | Usa quatro processos. O padrão é um processo. |
 | `--sobrescrever` | Refaz as imagens existentes. Use ao alterar parâmetros ou dimensões mantendo o mesmo caminho de saída. |
 | `--espaco-minimo-gb 12` | Interrompe um lote quando o espaço livre cai abaixo do limite configurado. |
+| `--raiz /caminho/base` | Preserva os caminhos relativos a essa raiz, mesmo ao apontar `--entrada` para uma única partição. |
 
 Cada imagem é gravada primeiro em um arquivo temporário e movida para o destino quando a gravação termina. Ao repetir o comando, o conversor pula as imagens já presentes e completa as que faltam. Ao final, informa quantas imagens gravou, quantas já existiam e quantas falhas encontrou. O código de saída é diferente de zero se houver falhas.
 
