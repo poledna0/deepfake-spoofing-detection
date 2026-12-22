@@ -23,6 +23,7 @@ from representacoes import BASES, TAXA, TIPOS, gerar_representacoes
 
 
 PALETA = colormaps["magma"](np.linspace(0, 1, 256), bytes=True)[:, :3].tobytes()
+TAMANHO_PADRAO = (224, 224)
 
 
 def inteiro_positivo(valor):
@@ -63,10 +64,8 @@ def carregar_audio(caminho):
 
 
 def salvar_imagem(matriz, destino, tamanho):
-    pixels = np.rint(np.clip(matriz[::-1], 0, 1) * 255).astype(np.uint8)
-    imagem = Image.fromarray(pixels)
-    if tamanho:
-        imagem = imagem.resize(tamanho, Image.Resampling.NEAREST)
+    pixels = matriz_uint8(matriz, tamanho)
+    imagem = Image.fromarray(pixels[::-1])
     imagem.putpalette(PALETA)
 
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -213,7 +212,8 @@ def main():
     parser.add_argument("--tipos", nargs="+", choices=TIPOS, default=TIPOS, help="Padrão: todos.")
     parser.add_argument("--formato", choices=("png", "jpg", "npz"), default="png", help="Padrão: PNG.")
     tamanho = parser.add_mutually_exclusive_group()
-    tamanho.add_argument("--tamanho", nargs=2, type=inteiro_positivo, metavar=("LARGURA", "ALTURA"))
+    tamanho.add_argument("--tamanho", nargs=2, type=inteiro_positivo, metavar=("LARGURA", "ALTURA"), help="Dimensão fixa. Padrão: 224 × 224.")
+    tamanho.add_argument("--nativo", action="store_true", help="Mantém as dimensões originais das matrizes.")
     tamanho.add_argument("--limite", nargs=2, type=inteiro_positivo, metavar=("LARGURA", "ALTURA"), help="NPZ: limita cada dimensão sem ampliar matrizes pequenas.")
     parser.add_argument("--espaco-minimo-gb", type=inteiro_positivo, help="Interrompe o lote se o espaço livre ficar abaixo deste valor em GB.")
     parser.add_argument("--trabalhadores", type=inteiro_positivo, default=1, help="Processos em paralelo.")
@@ -221,6 +221,8 @@ def main():
     opcoes = parser.parse_args()
     opcoes.entrada = opcoes.entrada.resolve()
     opcoes.saida = opcoes.saida.resolve()
+    if opcoes.tamanho is None and not opcoes.nativo and opcoes.limite is None:
+        opcoes.tamanho = TAMANHO_PADRAO
     if opcoes.limite and opcoes.formato != "npz":
         parser.error("--limite é exclusivo do formato NPZ")
 

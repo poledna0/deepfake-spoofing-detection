@@ -24,21 +24,24 @@ Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real
 
 ### Geração integral em PNG na máquina de processamento
 
-Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. No teste de 160 áudios, a projeção na resolução nativa foi de aproximadamente 458 GB somente para as imagens, além do espaço para os áudios e metadados.
+Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. A resolução padrão é **224 × 224**, compatível com as dimensões de entrada usadas com frequência em redes pré-treinadas do Keras. [Keras Applications](https://keras.io/api/applications/)
+
+Em uma amostra aleatória de 128 áudios da base completa, a projeção para 224 × 224 foi de aproximadamente 210 GB em PNG e 183 GB em NPZ. Na resolução nativa, a projeção anterior foi de aproximadamente 458 GB em PNG. O tamanho real depende dos áudios e do sistema de arquivos.
 
 ```powershell
 .\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma" --formato png
 .\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato png --trabalhadores 6 --espaco-minimo-gb 12
 ```
 
-O catálogo guarda uma coluna com o caminho de cada uma das sete representações. Ajuste os caminhos e o número de processos à máquina usada. Os exemplos de um mesmo áudio oficial em resolução nativa estão em [ex/](ex/).
+O catálogo guarda uma coluna com o caminho de cada uma das sete representações. Ajuste os caminhos e o número de processos à máquina usada. Os exemplos de um mesmo áudio oficial na resolução padrão de 224 × 224 estão em [ex/](ex/).
 
 | Opção | Efeito |
 | --- | --- |
 | `--tipos stft stft_alta` | Gera só as representações indicadas. Por padrão, gera as sete. |
 | `--formato jpg` | Gera `.jpg` com qualidade 95 e sem subamostragem de cor. O padrão é `.png`, com compressão sem perdas. |
 | `--formato npz` | Guarda os mapas selecionados em um único arquivo NumPy comprimido por áudio e exporta os PNGs de exemplo de um áudio em `ex/`. |
-| `--tamanho 300 300` | Fixa largura e altura como no exemplo. O padrão mantém as dimensões da matriz, com largura variável conforme a duração. |
+| `--tamanho 300 300` | Define uma dimensão fixa personalizada. O padrão para todos os formatos é 224 × 224. |
+| `--nativo` | Conserva as dimensões originais da matriz, com largura variável conforme a duração. |
 | `--limite 320 320` | No NPZ, limita largura e altura sem ampliar mapas menores. |
 | `--trabalhadores 4` | Usa quatro processos. O padrão é um processo. |
 | `--sobrescrever` | Refaz as imagens existentes. Use ao alterar parâmetros ou dimensões mantendo o mesmo caminho de saída. |
@@ -46,7 +49,7 @@ O catálogo guarda uma coluna com o caminho de cada uma das sete representaçõe
 
 Cada imagem é gravada primeiro em um arquivo temporário e movida para o destino quando a gravação termina. Ao repetir o comando, o conversor pula as imagens já presentes e completa as que faltam. Ao final, informa quantas imagens gravou, quantas já existiam e quantas falhas encontrou. O código de saída é diferente de zero se houver falhas.
 
-Se você já gerou Log-Mel com a configuração anterior de 80 bandas, rode o comando da base com `--tipos logmel --sobrescrever` para aplicar os parâmetros de PA às imagens existentes.
+Se você já gerou mapas com outro tamanho, use `--sobrescrever` para refazê-los na nova resolução. Se já gerou Log-Mel com a configuração anterior de 80 bandas, rode o comando da base com `--tipos logmel --sobrescrever`.
 
 Nesta revisão, `stft_alta`, `multitaper` e `lpc` ocupam as vagas de `loglfb`, `fase` e `psd` na seleção. Para acrescentar os novos mapas à saída já gerada, rode o comando da base com `--tipos stft_alta multitaper lpc`.
 
@@ -59,7 +62,7 @@ A saída segue `<saida>/<tipo>/<base>/<caminho-relativo>`. Por exemplo, `ASVspoo
 O NPZ guarda valores de 0 a 255 (`uint8`) das mesmas representações, com frequência crescente nas linhas e tempo nas colunas. Cada arquivo possui uma matriz por tipo selecionado. Por exemplo, `PA_E_1000001.flac` vira `<saida>/npz/2021-pa/flac/PA_E_1000001.npz`. Esse formato pode ser lido diretamente no Python para preparar as entradas do TensorFlow. [Documentação do formato NPZ](https://numpy.org/doc/stable/reference/generated/numpy.savez_compressed.html)
 
 ```powershell
-.\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato npz --limite 320 320 --trabalhadores 6 --espaco-minimo-gb 12
+.\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato npz --trabalhadores 6 --espaco-minimo-gb 12
 ```
 
 ```python
@@ -110,7 +113,7 @@ Os três perfis PA compartilham os mesmos parâmetros para permitir a comparaç�
 
 Todos os perfis usam mono a 16 kHz. A CQT usa centros até aproximadamente 7,55 kHz e os demais mapas chegam a 8 kHz. Para os mapas de potência, o pico do mapa inteiro define 0 dB e a faixa de −80 a 0 dB ocupa 256 níveis da paleta `magma`. Essa referência conserva o contraste relativo e descarta diferenças de nível absoluto entre áudios. Na STFT de banda alta, o pico da banda inteira continua sendo a referência. O atraso de grupo usa escala assinada limitada à meia janela. O tempo corre da esquerda para a direita e as baixas frequências ficam embaixo.
 
-O conversor usa a duração inteira do áudio, incluindo pausas e extremidades. O tamanho nativo conserva uma coluna por quadro e uma linha por banda ou bin de frequência. `--tamanho` reamostra a imagem por vizinho mais próximo, o que pode descartar detalhes finos, especialmente com FFT 2048. [Análise oficial da influência dos trechos sem fala](https://arxiv.org/html/2210.02437#S4.SS1)
+O conversor usa a duração inteira do áudio, incluindo pausas e extremidades. A resolução fixa reamostra o mapa por vizinho mais próximo, o que pode descartar detalhes finos, especialmente com FFT 2048. Para preservar uma coluna por quadro e uma linha por banda ou bin de frequência, use `--nativo`. [Análise oficial da influência dos trechos sem fala](https://arxiv.org/html/2210.02437#S4.SS1)
 
 Uma comparação entre as sete entradas requer o mesmo classificador e o mesmo protocolo de treino para cada tipo. Para medir a transferência do PA simulado para replay real, ajuste no `dev` do PA 2019 e reporte PA Real 2019 e PA 2021 separadamente. No PA 2021, use EER e min t-DCF com as chaves oficiais e indique o subconjunto avaliado. [Protocolo e métricas do PA 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
