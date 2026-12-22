@@ -1,0 +1,30 @@
+# Configuração desta máquina. Deixe sem # somente as entradas que quer processar.
+
+[geral]
+saida = /home/henrique/raid/pibic-espectrogramas
+# Cada tipo terá sua própria pasta: tipo/base/partição oficial/flac/ID.npz.
+formato = npz
+
+# Escolha uma das opções de dimensão. Padrão: 224 x 224.
+tamanho = 224 224
+# nativo = true
+# limite = 320 288
+
+trabalhadores = 6
+espaco_minimo_gb = 12
+sobrescrever = false
+
+# Comente tipos para gerar os sete (comportamento padrão).
+tipos = stft stft_alta multitaper lpc group_delay logmel cqt
+
+[entradas]
+# PA 2019 simulado: treino, validação (dev) e avaliação.
+# treino_2019 = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_train/flac
+dev_2019 = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_dev/flac
+# eval_2019 = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_eval/flac
+
+# PA 2021: avaliação externa. Confirme o caminho da pasta flac nesta máquina.
+# eval_2021 = /home/henrique/2627PIBIC/dataset/2021EVAL-PA/ASVspoof2021_PA_eval/flac
+
+# PA Real 2019: quando estiver disponível, informe o caminho até flac.
+# real_2019 = /home/henrique/2627PIBIC/dataset/2019REAL/flac
