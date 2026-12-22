@@ -2,7 +2,7 @@
 
 [geral]
 saida = /home/henrique/raid/pibic-espectrogramas
-formato = png
+formato = npz
 
 # Escolha uma das opções de dimensão. Padrão: 224 x 224.
 tamanho = 224 224

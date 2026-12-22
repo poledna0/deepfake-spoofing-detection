@@ -24,7 +24,7 @@ Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real
 
 ### Configuração por máquina
 
-Para rodar os lotes em máquinas diferentes, edite [config.txt](config.txt). Na seção `[geral]`, informe o diretório de saída, formato (`png`, `npz` ou `jpg`), resolução, número de processos, tipos e espaço mínimo livre. Na seção `[entradas]`, deixe sem `#` somente as partições que serão processadas naquela máquina. Informe o caminho absoluto até a pasta `flac` de cada uma. O exemplo vem configurado para o `dev` de 2019 no servidor capvaresca, com saída em `/home/henrique/raid/pibic-espectrogramas`. O caminho do eval de 2021 está comentado para ser confirmado antes de ativar.
+Para rodar os lotes em máquinas diferentes, edite [config.txt](config.txt). Na seção `[geral]`, informe o diretório de saída, formato (`npz`, `png` ou `jpg`), resolução, número de processos, tipos e espaço mínimo livre. Na seção `[entradas]`, deixe sem `#` somente as partições que serão processadas naquela máquina. Informe o caminho absoluto até a pasta `flac` de cada uma. O exemplo vem configurado para o `dev` de 2019 no servidor capvaresca, com saída em `/home/henrique/raid/pibic-espectrogramas` no formato NPZ de 224 × 224. O caminho do eval de 2021 está comentado para ser confirmado antes de ativar.
 
 ```bash
 python espectrogramas/gerar.py
@@ -36,16 +36,16 @@ Se preferir manter uma configuração própria para cada máquina, copie `config
 python espectrogramas/gerar.py --config /caminho/config-maquina.txt
 ```
 
-O treino e o desenvolvimento usam `treino_2019` e `dev_2019`. `eval_2019` permite avaliar o PA 2019 e `eval_2021` é a avaliação externa. O gerador preserva as partições mesmo quando cada máquina recebe diretamente o caminho da pasta `flac`. Por exemplo, com o formato PNG, a saída em `/home/henrique/raid/pibic-espectrogramas` fica assim:
+O treino e o desenvolvimento usam `treino_2019` e `dev_2019`. `eval_2019` permite avaliar o PA 2019 e `eval_2021` é a avaliação externa. O gerador preserva as partições mesmo quando cada máquina recebe diretamente o caminho da pasta `flac`. No formato NPZ configurado, a saída em `/home/henrique/raid/pibic-espectrogramas` fica assim:
 
 ```text
-stft/2019-pa/ASVspoof2019_PA_train/flac/PA_T_0000001.png
-stft/2019-pa/ASVspoof2019_PA_dev/flac/PA_D_0000001.png
-stft/2019-pa/ASVspoof2019_PA_eval/flac/PA_E_0000001.png
-stft/2021-pa/flac/PA_E_1000001.png
+npz/2019-pa/ASVspoof2019_PA_train/flac/PA_T_0000001.npz
+npz/2019-pa/ASVspoof2019_PA_dev/flac/PA_D_0000001.npz
+npz/2019-pa/ASVspoof2019_PA_eval/flac/PA_E_0000001.npz
+npz/2021-pa/flac/PA_E_1000001.npz
 ```
 
-No formato NPZ, o diretório do tipo (`stft`, por exemplo) passa a ser `npz` e a extensão passa a `.npz`. Os identificadores continuam correspondendo aos protocolos originais. Para uma configuração compartilhada entre máquinas, use as mesmas opções de formato, tamanho e tipos. Os caminhos relativos em `config.txt` são resolvidos em relação à pasta do próprio arquivo de configuração.
+Cada NPZ contém as sete matrizes do mesmo áudio. Os exemplos PNG são gerados automaticamente em `ex/`, com as partições preservadas. Ao escolher `formato = png`, a saída usa uma pasta por tipo (por exemplo, `stft`) e a extensão `.png`. Os identificadores continuam correspondendo aos protocolos originais. Para uma configuração compartilhada entre máquinas, use as mesmas opções de formato, tamanho e tipos. Os caminhos relativos em `config.txt` são resolvidos em relação à pasta do próprio arquivo de configuração.
 
 O `catalogo_pa.py` também aceita o caminho direto até `flac` do PA 2021, mantendo os mesmos caminhos de saída que o gerador configurado.
 
