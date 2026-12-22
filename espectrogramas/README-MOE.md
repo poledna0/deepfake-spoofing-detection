@@ -28,13 +28,13 @@ O script de hoje termina com a gravação dessas imagens. O próximo componente 
 
 ## 3. O que é um MoE?
 
-MoE significa *Mixture of Experts*, ou mistura de especialistas. Aqui, cada especialista seria um classificador olhando para um mapa diferente do **mesmo áudio**. Um poderia usar a STFT inteira, outro a faixa alta e outro o atraso de grupo. Todos estimam se aquele áudio parece replay.
+MoE significa *Mixture of Experts*, ou mistura de especialistas. Na proposta do orientador, cada especialista será um classificador treinado em determinada sala ou condição acústica. Um modelo pode ter aprendido com ambientes pequenos e outro com ambientes reverberantes. Na avaliação, todos recebem informações do mesmo áudio e estimam se ele contém replay.
 
 A **fusão** junta os escores. Na fusão mais simples, os três especialistas têm o mesmo peso para qualquer áudio. No MoE, uma rede pequena chamada **gate** olha para o áudio por meio das informações dos especialistas e calcula pesos que podem mudar de uma gravação para outra. Uma maneira simples de começar é rodar os três especialistas em todo áudio e multiplicar seus escores pelos pesos do gate. [Artigo original sobre mistura de especialistas](https://people.eecs.berkeley.edu/~jordan/papers/mixtures-of-experts.pdf)
 
 ```mermaid
 flowchart TD
-    Audio[Um áudio FLAC] --> Mapas[Três espectrogramas do mesmo áudio]
+    Audio[Um áudio FLAC] --> Mapas[Representação ou conjunto de views]
     Mapas --> Especialistas[Três especialistas calculam escores]
     Especialistas --> Gate[Gate calcula os pesos para este áudio]
     Especialistas --> Resultado[Combinação dos escores]
@@ -54,13 +54,8 @@ No estudo de Bekiryazıcı et al., uma rede chamada **VAE** aprende com exemplos
 
 ## 5. O que eu faria primeiro neste projeto?
 
-**Começaria com um modelo só, usando `stft`.** Ele vira a nossa referência para saber se as próximas etapas melhoraram a detecção. Depois, usaria a mesma arquitetura e o mesmo treino para `stft_alta` e `group_delay`. São três entradas que o projeto já gera e que representam energia geral, detalhe nas frequências altas e informação de fase.
+O próximo passo é preparar os dados e iniciar a P1. O [plano experimental do projeto](../PLANO-EXPERIMENTAL-PA.md) organiza as quatro perguntas do orientador, indica como começar com TensorFlow e mostra onde testar o multiview e o CMR.
 
-1. **Meça cada especialista sozinho.** Descubra qual entrada funciona melhor em cada uma das duas bases reais.
-2. **Faça a média dos escores dos três.** Isso testa se combinar as entradas ajuda com pesos iguais.
-3. **Treine o gate do MoE.** Comece com os mesmos especialistas já treinados e deixe só o gate aprender. Assim dá para comparar pesos aprendidos por áudio com a média, usando os mesmos especialistas.
-4. **Experimente CMR depois.** Com o MoE funcionando, compare o mesmo sistema com e sem um especialista alimentado pelo mapa CMR. Isso mede se as pistas de canal ajudam no seu experimento.
-
-**Treino, desenvolvimento e teste.** Durante o treino, o modelo vê exemplos rotulados e aprende. No desenvolvimento, você escolhe configurações, como a largura do gate. No teste, você mede como a configuração já escolhida se sai em exemplos novos. Para estudar a transferência do simulado para o real, treine e ajuste no `train` e no `dev` do PA 2019 simulado, respectivamente, e reporte PA Real 2019 e PA 2021 separadamente. Se você preferir treinar em PA Real 2019, faça uma divisão explícita desse conjunto sem repetir locutores entre treino e teste e mantenha o PA 2021 como avaliação externa. [Plano e análise do ASVspoof 2021](https://arxiv.org/html/2210.02437#S2) · [Chaves e scripts oficiais](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
+**Treino, desenvolvimento e teste.** Durante o treino, o modelo vê exemplos rotulados e aprende. No desenvolvimento, você escolhe configurações, como a largura do gate. No teste, você mede como a configuração escolhida se sai em exemplos novos. Para estudar a transferência do simulado para o real, use o `train` e o `dev` do PA 2019 simulado e reporte PA Real 2019 e PA 2021 separadamente. Nas experiências de salas inéditas, reserve condições acústicas antes do treino. Toda escolha de modelo, pesos e hiperparâmetros fica no PA 2019, conforme o plano do orientador. [Plano e análise do ASVspoof 2021](https://arxiv.org/html/2210.02437#S2) · [Chaves e scripts oficiais](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
 **Como saber se melhorou.** EER é a taxa de erro no ponto em que aceitar replays e rejeitar falas genuínas acontecem na mesma proporção em suas respectivas classes. Se nesse ponto o sistema deixa passar 10 de cada 100 replays e rejeita 10 de cada 100 falas genuínas, o EER é 10%. Quanto menor, melhor. O PA 2021 também usa **min t-DCF**, que calcula o menor custo dos erros do detector junto de um sistema de verificação de locutor ao variar o limite de decisão. Compare as métricas usando os mesmos áudios, rótulos e subconjuntos. [Análise oficial do ASVspoof 2021](https://arxiv.org/html/2210.02437) · [Scripts oficiais](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
