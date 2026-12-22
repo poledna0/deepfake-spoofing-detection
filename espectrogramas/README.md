@@ -61,6 +61,12 @@ with np.load("PA_E_1000001.npz", allow_pickle=False) as arquivo:
 
 O limite de dimensões reduz somente os mapas que o excedem. Os arquivos NPZ contêm as matrizes quantizadas, sem a paleta de cores. Para visualização, os valores podem ser convertidos na mesma paleta `magma` usada nos PNGs. A frequência mais baixa aparece na parte inferior da imagem renderizada.
 
+Com os FLACs extraídos e as chaves oficiais de 2021 disponíveis, este comando verifica se todos os identificadores do protocolo têm um áudio correspondente e gera `catalogo.csv` com os metadados originais e os caminhos relativos do FLAC e do NPZ esperado:
+
+```powershell
+.\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma"
+```
+
 Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e dos identificadores. Se o protocolo traz apenas `PA_T_0000001`, acrescente `.png` ao montar o caminho da imagem. Se o carregador já monta o caminho relativo do FLAC, troque a raiz e use `with_suffix(".png")`. Para JPEG, use `.jpg`. Use os metadados entregues com o seu pacote, incluindo os da extensão PA Real quando você usar `2019-pa-real`. As subdivisões de avaliação do 2021 continuam definidas pelas chaves oficiais. [Base e protocolos de 2019](https://datashare.ed.ac.uk/items/31074a11-b6f6-4e92-a4ad-07093f8c0c45) · [Chaves e pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
 O PA 2019 do desafio usa replay simulado sob condições acústicas controladas. O PA Real 2019 é uma extensão distribuída separadamente com 2.700 áudios gravados e reproduzidos em três laboratórios. O PA 2021 também inclui replay capturado em salas reais, além de subconjuntos adicionais. Em cada base, a mesma extração vale para `bonafide` e `spoof`. Uma voz humana reproduzida e gravada novamente pode ter rótulo `spoof` em PA. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [Análise oficial do ASVspoof 2021](https://arxiv.org/html/2210.02437)
