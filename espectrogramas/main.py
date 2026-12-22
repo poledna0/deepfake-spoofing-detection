@@ -146,6 +146,21 @@ def converter(caminho, raiz, opcoes):
     return gravadas, puladas, None
 
 
+def exportar_exemplo_npz(caminho, raiz, opcoes):
+    relativo = caminho.relative_to(raiz)
+    origem = opcoes.saida / "npz" / opcoes.base / relativo.with_suffix(".npz")
+    pasta = opcoes.saida / "ex" / opcoes.base / relativo.parent
+    with np.load(origem, allow_pickle=False) as arquivo:
+        for tipo in opcoes.tipos:
+            destino = pasta / f"{relativo.stem}_{tipo}.png"
+            salvar_imagem(arquivo[tipo].astype(np.float32) / 255, destino, tamanho=None)
+    print(f"Exemplo PNG de {relativo.stem}: {pasta}", flush=True)
+
+
+def converter_com_origem(caminho, raiz, opcoes):
+    return caminho, converter(caminho, raiz, opcoes)
+
+
 def informar_erro(erro):
     tqdm.write(f"Erro em {erro}", file=sys.stderr)
 
@@ -165,15 +180,23 @@ def listar_audios(entrada, erros):
                 yield Path(pasta) / nome
 
 
-def processar_resultados(resultados, opcoes):
+def processar_resultados(resultados, opcoes, raiz):
     gravadas = puladas = falhas = 0
+    exemplo_pendente = opcoes.formato == "npz"
     with tqdm(resultados, unit="áudio") as progresso:
-        for total, (novas, existentes, erro) in enumerate(progresso, 1):
+        for total, (caminho, (novas, existentes, erro)) in enumerate(progresso, 1):
             gravadas += novas
             puladas += existentes
             if erro:
                 falhas += 1
                 informar_erro(erro)
+            elif exemplo_pendente:
+                try:
+                    exportar_exemplo_npz(caminho, raiz, opcoes)
+                    exemplo_pendente = False
+                except (OSError, RuntimeError, ValueError, EOFError, BadZipFile) as falha:
+                    falhas += 1
+                    informar_erro(f"exemplo de {caminho} -> {falha}")
             if opcoes.espaco_minimo_gb and total % 256 == 0:
                 livre = shutil.disk_usage(opcoes.saida).free
                 if livre < opcoes.espaco_minimo_gb * 10**9:
@@ -222,13 +245,13 @@ def main():
     audios = chain((primeiro,), audios)
 
     raiz = opcoes.entrada if opcoes.entrada.is_dir() else opcoes.entrada.parent
-    tarefa = partial(converter, raiz=raiz, opcoes=opcoes)
+    tarefa = partial(converter_com_origem, raiz=raiz, opcoes=opcoes)
     if opcoes.trabalhadores == 1:
-        gravadas, puladas, falhas = processar_resultados(map(tarefa, audios), opcoes)
+        gravadas, puladas, falhas = processar_resultados(map(tarefa, audios), opcoes, raiz)
     else:
         with Pool(opcoes.trabalhadores) as pool:
             resultados = pool.imap_unordered(tarefa, audios, chunksize=16)
-            gravadas, puladas, falhas = processar_resultados(resultados, opcoes)
+            gravadas, puladas, falhas = processar_resultados(resultados, opcoes, raiz)
 
     falhas += len(erros)
     print(f"Representações gravadas: {gravadas} | Representações existentes: {puladas} | Falhas: {falhas}")

@@ -37,7 +37,7 @@ O catálogo guarda uma coluna com o caminho de cada uma das sete representaçõe
 | --- | --- |
 | `--tipos stft stft_alta` | Gera só as representações indicadas. Por padrão, gera as sete. |
 | `--formato jpg` | Gera `.jpg` com qualidade 95 e sem subamostragem de cor. O padrão é `.png`, com compressão sem perdas. |
-| `--formato npz` | Guarda os mapas selecionados em um único arquivo NumPy comprimido por áudio. |
+| `--formato npz` | Guarda os mapas selecionados em um único arquivo NumPy comprimido por áudio e exporta os PNGs de exemplo de um áudio em `ex/`. |
 | `--tamanho 300 300` | Fixa largura e altura como no exemplo. O padrão mantém as dimensões da matriz, com largura variável conforme a duração. |
 | `--limite 320 320` | No NPZ, limita largura e altura sem ampliar mapas menores. |
 | `--trabalhadores 4` | Usa quatro processos. O padrão é um processo. |
@@ -72,10 +72,12 @@ with np.load("PA_E_1000001.npz", allow_pickle=False) as arquivo:
 
 O limite de dimensões reduz somente os mapas que o excedem. Os arquivos NPZ contêm as matrizes quantizadas, sem a paleta de cores. Para visualização, os valores podem ser convertidos na mesma paleta `magma` usada nos PNGs. A frequência mais baixa aparece na parte inferior da imagem renderizada.
 
+Quando `--formato npz` é utilizado, a primeira gravação processada com sucesso em cada execução também gera um PNG por representação selecionada, dentro de `<saida>/ex/<base>/<pasta-relativa>/`. Todos os exemplos correspondem ao mesmo áudio e usam as próprias matrizes do NPZ, com a paleta `magma`, sem eixos ou margens. Por exemplo, `PA_E_1000001.flac` gera `PA_E_1000001_stft.png`, entre os outros mapas. Essa exportação também funciona ao retomar uma conversão com arquivos NPZ existentes.
+
 Com os FLACs extraídos e as chaves oficiais de 2021 disponíveis, este comando verifica se todos os identificadores do protocolo têm um áudio correspondente e gera `catalogo.csv` com os metadados originais e os caminhos relativos do FLAC e do NPZ esperado:
 
 ```powershell
-.\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma"
+.\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma" --formato npz
 ```
 
 Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e dos identificadores. Se o protocolo traz apenas `PA_T_0000001`, acrescente `.png` ao montar o caminho da imagem. Se o carregador já monta o caminho relativo do FLAC, troque a raiz e use `with_suffix(".png")`. Para JPEG, use `.jpg`. Use os metadados entregues com o seu pacote, incluindo os da extensão PA Real quando você usar `2019-pa-real`. As subdivisões de avaliação do 2021 continuam definidas pelas chaves oficiais. [Base e protocolos de 2019](https://datashare.ed.ac.uk/items/31074a11-b6f6-4e92-a4ad-07093f8c0c45) · [Chaves e pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
