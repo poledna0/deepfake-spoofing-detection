@@ -39,13 +39,24 @@ python espectrogramas/gerar.py --config /caminho/config-maquina.txt
 O treino e o desenvolvimento usam `treino_2019` e `dev_2019`. `eval_2019` permite avaliar o PA 2019 e `eval_2021` é a avaliação externa. O gerador preserva as partições mesmo quando cada máquina recebe diretamente o caminho da pasta `flac`. No formato NPZ configurado, a saída em `/home/henrique/raid/pibic-espectrogramas` fica assim:
 
 ```text
-npz/2019-pa/ASVspoof2019_PA_train/flac/PA_T_0000001.npz
-npz/2019-pa/ASVspoof2019_PA_dev/flac/PA_D_0000001.npz
-npz/2019-pa/ASVspoof2019_PA_eval/flac/PA_E_0000001.npz
-npz/2021-pa/flac/PA_E_1000001.npz
+pibic-espectrogramas/
+├── stft/
+│   ├── 2019-pa/
+│   │   ├── ASVspoof2019_PA_train/flac/PA_T_0000001.npz
+│   │   ├── ASVspoof2019_PA_dev/flac/PA_D_0000001.npz
+│   │   └── ASVspoof2019_PA_eval/flac/PA_E_0000001.npz
+│   └── 2021-pa/
+│       └── ASVspoof2021_PA_eval/flac/PA_E_1000001.npz
+├── stft_alta/  (mesma estrutura)
+├── multitaper/
+├── lpc/
+├── group_delay/
+├── logmel/
+├── cqt/
+└── ex/
 ```
 
-Cada NPZ contém as sete matrizes do mesmo áudio. Os exemplos PNG são gerados automaticamente em `ex/`, com as partições preservadas. Ao escolher `formato = png`, a saída usa uma pasta por tipo (por exemplo, `stft`) e a extensão `.png`. Os identificadores continuam correspondendo aos protocolos originais. Para uma configuração compartilhada entre máquinas, use as mesmas opções de formato, tamanho e tipos. Os caminhos relativos em `config.txt` são resolvidos em relação à pasta do próprio arquivo de configuração.
+Cada NPZ contém uma matriz do tipo indicado na pasta. São sete arquivos por áudio quando todos os tipos estão ativados. Os exemplos PNG são gerados automaticamente em `ex/`, com as partições preservadas. Ao escolher `formato = png` ou `jpg`, a mesma estrutura recebe a extensão correspondente. Os identificadores continuam correspondendo aos protocolos originais. Para uma configuração compartilhada entre máquinas, use as mesmas opções de formato, tamanho e tipos. Os caminhos relativos em `config.txt` são resolvidos em relação à pasta do próprio arquivo de configuração. Caso existam NPZs gerados na estrutura anterior, dentro de `npz/`, execute a geração novamente para obter os arquivos individuais na nova estrutura.
 
 O `catalogo_pa.py` também aceita o caminho direto até `flac` do PA 2021, mantendo os mesmos caminhos de saída que o gerador configurado.
 
@@ -53,7 +64,7 @@ O `catalogo_pa.py` também aceita o caminho direto até `flac` do PA 2021, mante
 
 Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. A resolução padrão é **224 × 224**, compatível com as dimensões de entrada usadas com frequência em redes pré-treinadas do Keras. [Keras Applications](https://keras.io/api/applications/)
 
-Em uma amostra aleatória de 128 áudios da base completa, a projeção para 224 × 224 foi de aproximadamente 210 GB em PNG e 183 GB em NPZ. Na resolução nativa, a projeção anterior foi de aproximadamente 458 GB em PNG. O tamanho real depende dos áudios e do sistema de arquivos.
+Em uma amostra da base completa, a projeção para 224 × 224 foi de aproximadamente 210 GB em PNG. Recalculando a compressão de 100 áudios com um NPZ por representação e blocos de 4 KiB, a projeção para o PA 2021 foi de aproximadamente 203 GB em NPZ. Ambos os formatos geram 6.601.770 arquivos quando os sete tipos estão ativados. Na resolução nativa, a projeção anterior foi de aproximadamente 458 GB em PNG. As estimativas excluem o espaço dos FLACs e os metadados do sistema de arquivos.
 
 ```powershell
 .\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma" --formato png
@@ -66,7 +77,7 @@ O catálogo guarda uma coluna com o caminho de cada uma das sete representaçõe
 | --- | --- |
 | `--tipos stft stft_alta` | Gera só as representações indicadas. Por padrão, gera as sete. |
 | `--formato jpg` | Gera `.jpg` com qualidade 95 e sem subamostragem de cor. O padrão é `.png`, com compressão sem perdas. |
-| `--formato npz` | Guarda os mapas selecionados em um único arquivo NumPy comprimido por áudio e exporta os PNGs de exemplo de um áudio em `ex/`. |
+| `--formato npz` | Guarda cada mapa em um arquivo NumPy comprimido na pasta do respectivo tipo e exporta os PNGs de exemplo de um áudio em `ex/`. |
 | `--tamanho 300 300` | Define uma dimensão fixa personalizada. O padrão para todos os formatos é 224 × 224. |
 | `--nativo` | Conserva as dimensões originais da matriz, com largura variável conforme a duração. |
 | `--limite 320 320` | No NPZ, limita largura e altura sem ampliar mapas menores. |
@@ -87,7 +98,7 @@ A saída segue `<saida>/<tipo>/<base>/<caminho-relativo>`. Por exemplo, `ASVspoo
 
 ### Matrizes NumPy comprimidas para bases grandes
 
-O NPZ guarda valores de 0 a 255 (`uint8`) das mesmas representações, com frequência crescente nas linhas e tempo nas colunas. Cada arquivo possui uma matriz por tipo selecionado. Por exemplo, `PA_E_1000001.flac` vira `<saida>/npz/2021-pa/flac/PA_E_1000001.npz`. Esse formato pode ser lido diretamente no Python para preparar as entradas do TensorFlow. [Documentação do formato NPZ](https://numpy.org/doc/stable/reference/generated/numpy.savez_compressed.html)
+O NPZ guarda valores de 0 a 255 (`uint8`) das mesmas representações, com frequência crescente nas linhas e tempo nas colunas. Cada arquivo possui uma matriz identificada pelo tipo. Por exemplo, a STFT de `PA_E_1000001.flac` fica em `<saida>/stft/2021-pa/ASVspoof2021_PA_eval/flac/PA_E_1000001.npz`. Esse formato pode ser lido diretamente no Python para preparar as entradas do TensorFlow. [Documentação do formato NPZ](https://numpy.org/doc/stable/reference/generated/numpy.savez_compressed.html)
 
 ```powershell
 .\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato npz --trabalhadores 6 --espaco-minimo-gb 12
@@ -95,9 +106,15 @@ O NPZ guarda valores de 0 a 255 (`uint8`) das mesmas representações, com frequ
 
 ```python
 import numpy as np
+from pathlib import Path
 
-with np.load("PA_E_1000001.npz", allow_pickle=False) as arquivo:
+saida = Path("../dataset-espectograma")
+relativo = Path("2021-pa/ASVspoof2021_PA_eval/flac/PA_E_1000001.npz")
+
+with np.load(saida / "stft" / relativo, allow_pickle=False) as arquivo:
     stft = arquivo["stft"].astype(np.float32) / 255
+
+with np.load(saida / "logmel" / relativo, allow_pickle=False) as arquivo:
     logmel = arquivo["logmel"].astype(np.float32) / 255
 ```
 
@@ -105,13 +122,13 @@ O limite de dimensões reduz somente os mapas que o excedem. Os arquivos NPZ con
 
 Quando `--formato npz` é utilizado, a primeira gravação processada com sucesso em cada execução também gera um PNG por representação selecionada, dentro de `<saida>/ex/<base>/<pasta-relativa>/`. Todos os exemplos correspondem ao mesmo áudio e usam as próprias matrizes do NPZ, com a paleta `magma`, sem eixos ou margens. Por exemplo, `PA_E_1000001.flac` gera `PA_E_1000001_stft.png`, entre os outros mapas. Essa exportação também funciona ao retomar uma conversão com arquivos NPZ existentes.
 
-Com os FLACs extraídos e as chaves oficiais de 2021 disponíveis, este comando verifica se todos os identificadores do protocolo têm um áudio correspondente e gera `catalogo.csv` com os metadados originais e os caminhos relativos do FLAC e do NPZ esperado:
+Com os FLACs extraídos e as chaves oficiais de 2021 disponíveis, este comando verifica se todos os identificadores do protocolo têm um áudio correspondente e gera `catalogo.csv` com os metadados originais, o caminho relativo do FLAC e uma coluna para o NPZ esperado de cada tipo.
 
 ```powershell
 .\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma" --formato npz
 ```
 
-Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e dos identificadores. Se o protocolo traz apenas `PA_T_0000001`, acrescente `.png` ao montar o caminho da imagem. Se o carregador já monta o caminho relativo do FLAC, troque a raiz e use `with_suffix(".png")`. Para JPEG, use `.jpg`. Use os metadados entregues com o seu pacote, incluindo os da extensão PA Real quando você usar `2019-pa-real`. As subdivisões de avaliação do 2021 continuam definidas pelas chaves oficiais. [Base e protocolos de 2019](https://datashare.ed.ac.uk/items/31074a11-b6f6-4e92-a4ad-07093f8c0c45) · [Chaves e pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
+Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e dos identificadores. Se o protocolo traz apenas `PA_T_0000001`, monte o caminho dentro da partição oficial e acrescente `.npz`, `.png` ou `.jpg` conforme o formato utilizado. Se o carregador já monta o caminho relativo do FLAC a partir da pasta oficial, acrescente a raiz `<saida>/<tipo>/<base>` e troque a extensão com `with_suffix(".npz")` para o formato padrão do `config.txt`. Use os metadados entregues com o seu pacote, incluindo os da extensão PA Real quando você usar `2019-pa-real`. As subdivisões de avaliação do 2021 continuam definidas pelas chaves oficiais. [Base e protocolos de 2019](https://datashare.ed.ac.uk/items/31074a11-b6f6-4e92-a4ad-07093f8c0c45) · [Chaves e pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
 O PA 2019 do desafio usa replay simulado sob condições acústicas controladas. O PA Real 2019 é uma extensão distribuída separadamente com 2.700 áudios gravados e reproduzidos em três laboratórios. O PA 2021 também inclui replay capturado em salas reais, além de subconjuntos adicionais. Em cada base, a mesma extração vale para `bonafide` e `spoof`. Uma voz humana reproduzida e gravada novamente pode ter rótulo `spoof` em PA. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [Análise oficial do ASVspoof 2021](https://arxiv.org/html/2210.02437)
 

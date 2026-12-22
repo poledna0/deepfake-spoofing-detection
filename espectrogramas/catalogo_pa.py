@@ -6,6 +6,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from caminhos import caminho_relativo
 from representacoes import TIPOS
 
 
@@ -59,15 +60,15 @@ def main():
     try:
         with opcoes.protocolo.open(encoding="utf-8") as protocolo, temporario.open("w", encoding="utf-8", newline="") as arquivo:
             escritor = csv.writer(arquivo)
-            colunas_mapas = ("npz",) if opcoes.formato == "npz" else TIPOS
-            escritor.writerow((*COLUNAS, "flac", *colunas_mapas))
+            escritor.writerow((*COLUNAS, "flac", *TIPOS))
             for linha in protocolo:
                 campos = linha.split()
                 relativo = audios[campos[1]]
                 flac = Path(os.path.relpath(raiz / relativo, saida)).as_posix()
+                mapa_relativo = caminho_relativo(raiz / relativo, raiz, "2021-pa")
                 mapas = [
-                    (Path(tipo) / "2021-pa" / relativo.with_suffix(f".{opcoes.formato}")).as_posix()
-                    for tipo in colunas_mapas
+                    (Path(tipo) / "2021-pa" / mapa_relativo.with_suffix(f".{opcoes.formato}")).as_posix()
+                    for tipo in TIPOS
                 ]
                 escritor.writerow((*campos, flac, *mapas))
         temporario.replace(destino)

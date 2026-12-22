@@ -1,4 +1,4 @@
-"""Conversão em lote de FLAC para imagens de espectrogramas."""
+"""Conversão em lote de FLAC para espectrogramas em imagens ou matrizes."""
 
 import argparse
 import os
@@ -19,6 +19,7 @@ from matplotlib import colormaps
 from PIL import Image
 from tqdm import tqdm
 
+from caminhos import caminho_relativo
 from representacoes import BASES, TAXA, TIPOS, gerar_representacoes
 
 
@@ -91,40 +92,20 @@ def matriz_uint8(matriz, tamanho=None, limite=None):
     return pixels
 
 
-def converter_npz(caminho, raiz, opcoes):
-    destino = opcoes.saida / "npz" / opcoes.base / caminho.relative_to(raiz).with_suffix(".npz")
+def salvar_npz(matriz, tipo, destino):
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=destino.parent, suffix=".tmp", delete=False) as arquivo:
+        temporario = Path(arquivo.name)
     try:
-        matrizes = {}
-        if destino.is_file() and not (opcoes.sobrescrever and set(opcoes.tipos) == set(TIPOS)):
-            with np.load(destino, allow_pickle=False) as arquivo:
-                if not opcoes.sobrescrever and set(opcoes.tipos).issubset(arquivo.files):
-                    return 0, len(opcoes.tipos), None
-                matrizes = {tipo: arquivo[tipo] for tipo in arquivo.files}
-
-        pendentes = [tipo for tipo in opcoes.tipos if opcoes.sobrescrever or tipo not in matrizes]
-        audio = carregar_audio(caminho)
-        for tipo, matriz in gerar_representacoes(audio, pendentes):
-            matrizes[tipo] = matriz_uint8(matriz, opcoes.tamanho, opcoes.limite)
-
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=destino.parent, suffix=".tmp", delete=False) as arquivo:
-            temporario = Path(arquivo.name)
-        try:
-            with temporario.open("wb") as arquivo:
-                np.savez_compressed(arquivo, **matrizes)
-            temporario.replace(destino)
-        finally:
-            temporario.unlink(missing_ok=True)
-        return len(pendentes), len(opcoes.tipos) - len(pendentes), None
-    except (OSError, RuntimeError, ValueError, EOFError, BadZipFile) as erro:
-        return 0, 0, f"{caminho} -> {erro}"
+        with temporario.open("wb") as arquivo:
+            np.savez_compressed(arquivo, **{tipo: matriz})
+        temporario.replace(destino)
+    finally:
+        temporario.unlink(missing_ok=True)
 
 
 def converter(caminho, raiz, opcoes):
-    if opcoes.formato == "npz":
-        return converter_npz(caminho, raiz, opcoes)
-
-    relativo = caminho.relative_to(raiz).with_suffix(f".{opcoes.formato}")
+    relativo = caminho_relativo(caminho, raiz, opcoes.base).with_suffix(f".{opcoes.formato}")
     destinos = {tipo: opcoes.saida / tipo / opcoes.base / relativo for tipo in opcoes.tipos}
 
     gravadas = 0
@@ -138,7 +119,11 @@ def converter(caminho, raiz, opcoes):
         if pendentes:
             audio = carregar_audio(caminho)
             for tipo, matriz in gerar_representacoes(audio, pendentes):
-                salvar_imagem(matriz, pendentes[tipo], opcoes.tamanho)
+                if opcoes.formato == "npz":
+                    pixels = matriz_uint8(matriz, opcoes.tamanho, opcoes.limite)
+                    salvar_npz(pixels, tipo, pendentes[tipo])
+                else:
+                    salvar_imagem(matriz, pendentes[tipo], opcoes.tamanho)
                 gravadas += 1
     except (OSError, RuntimeError, ValueError) as erro:
         return gravadas, puladas, f"{caminho} -> {erro}"
@@ -146,11 +131,11 @@ def converter(caminho, raiz, opcoes):
 
 
 def exportar_exemplo_npz(caminho, raiz, opcoes):
-    relativo = caminho.relative_to(raiz)
-    origem = opcoes.saida / "npz" / opcoes.base / relativo.with_suffix(".npz")
+    relativo = caminho_relativo(caminho, raiz, opcoes.base)
     pasta = opcoes.saida / "ex" / opcoes.base / relativo.parent
-    with np.load(origem, allow_pickle=False) as arquivo:
-        for tipo in opcoes.tipos:
+    for tipo in opcoes.tipos:
+        origem = opcoes.saida / tipo / opcoes.base / relativo.with_suffix(".npz")
+        with np.load(origem, allow_pickle=False) as arquivo:
             destino = pasta / f"{relativo.stem}_{tipo}.png"
             salvar_imagem(arquivo[tipo].astype(np.float32) / 255, destino, tamanho=None)
     print(f"Exemplo PNG de {relativo.stem}: {pasta}", flush=True)
@@ -193,7 +178,7 @@ def processar_resultados(resultados, opcoes, raiz):
                 try:
                     exportar_exemplo_npz(caminho, raiz, opcoes)
                     exemplo_pendente = False
-                except (OSError, RuntimeError, ValueError, EOFError, BadZipFile) as falha:
+                except (OSError, RuntimeError, ValueError, KeyError, EOFError, BadZipFile) as falha:
                     falhas += 1
                     informar_erro(f"exemplo de {caminho} -> {falha}")
             if opcoes.espaco_minimo_gb and total % 256 == 0:
@@ -209,7 +194,7 @@ def main():
     parser.add_argument("--base", choices=BASES, required=True, help="Base PA do ASVspoof.")
     parser.add_argument("--entrada", type=Path, required=True, help="Raiz dos dados ou um FLAC.")
     parser.add_argument("--raiz", type=Path, help="Raiz usada para preservar os caminhos relativos da base.")
-    parser.add_argument("--saida", type=Path, required=True, help="Raiz das imagens.")
+    parser.add_argument("--saida", type=Path, required=True, help="Raiz dos espectrogramas.")
     parser.add_argument("--tipos", nargs="+", choices=TIPOS, default=TIPOS, help="Padrão: todos.")
     parser.add_argument("--formato", choices=("png", "jpg", "npz"), default="png", help="Padrão: PNG.")
     tamanho = parser.add_mutually_exclusive_group()

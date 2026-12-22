@@ -2,6 +2,7 @@
 
 [geral]
 saida = /home/henrique/raid/pibic-espectrogramas
+# Cada tipo terá sua própria pasta: tipo/base/partição oficial/flac/ID.npz.
 formato = npz
 
 # Escolha uma das opções de dimensão. Padrão: 224 x 224.
