@@ -6,6 +6,8 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from representacoes import TIPOS
+
 
 COLUNAS = (
     "locutor", "id", "sala_asv", "microfone_asv", "distancia_fonte_asv",
@@ -19,6 +21,7 @@ def main():
     parser.add_argument("--entrada", type=Path, required=True)
     parser.add_argument("--protocolo", type=Path, required=True)
     parser.add_argument("--saida", type=Path, required=True, help="Raiz dos espectrogramas.")
+    parser.add_argument("--formato", choices=("png", "jpg", "npz"), default="npz")
     opcoes = parser.parse_args()
     entrada = opcoes.entrada.resolve()
     saida = opcoes.saida.resolve()
@@ -55,13 +58,17 @@ def main():
     try:
         with opcoes.protocolo.open(encoding="utf-8") as protocolo, temporario.open("w", encoding="utf-8", newline="") as arquivo:
             escritor = csv.writer(arquivo)
-            escritor.writerow((*COLUNAS, "flac", "npz"))
+            colunas_mapas = ("npz",) if opcoes.formato == "npz" else TIPOS
+            escritor.writerow((*COLUNAS, "flac", *colunas_mapas))
             for linha in protocolo:
                 campos = linha.split()
                 relativo = audios[campos[1]]
                 flac = Path(os.path.relpath(entrada / relativo, saida)).as_posix()
-                npz = (Path("npz/2021-pa") / relativo.with_suffix(".npz")).as_posix()
-                escritor.writerow((*campos, flac, npz))
+                mapas = [
+                    (Path(tipo) / "2021-pa" / relativo.with_suffix(f".{opcoes.formato}")).as_posix()
+                    for tipo in colunas_mapas
+                ]
+                escritor.writerow((*campos, flac, *mapas))
         temporario.replace(destino)
     finally:
         temporario.unlink(missing_ok=True)

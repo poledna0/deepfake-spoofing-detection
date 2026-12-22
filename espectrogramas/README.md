@@ -22,6 +22,17 @@ No Windows, rode os comandos abaixo. No Linux, use `.venv/bin/python` em lugar d
 
 Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real`, use a raiz dos áudios da extensão PA Real. No PA 2021, use a raiz do conjunto oficial de avaliação. Se também tiver o pacote `PA.zip` do desafio de 2019, use `--base 2019-pa` e aponte para a pasta que contém `ASVspoof2019_PA_train`, `ASVspoof2019_PA_dev` e `ASVspoof2019_PA_eval`. A busca é recursiva. Também é possível passar um único FLAC em `--entrada` para testar. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [PA 2021](https://zenodo.org/records/4834716)
 
+### Geração integral em PNG na máquina de processamento
+
+Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. No teste de 160 áudios, a projeção na resolução nativa foi de aproximadamente 458 GB somente para as imagens, além do espaço para os áudios e metadados.
+
+```powershell
+.\.venv\Scripts\python.exe espectrogramas/catalogo_pa.py --entrada "../dataset/ASVspoof2021_PA_eval" --protocolo "../dataset/protocolos-2021-pa/keys/PA/CM/trial_metadata.txt" --saida "../dataset-espectograma" --formato png
+.\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato png --trabalhadores 6 --espaco-minimo-gb 12
+```
+
+O catálogo guarda uma coluna com o caminho de cada uma das sete representações. Ajuste os caminhos e o número de processos à máquina usada. Os exemplos de um mesmo áudio oficial em resolução nativa estão em [ex/](ex/).
+
 | Opção | Efeito |
 | --- | --- |
 | `--tipos stft stft_alta` | Gera só as representações indicadas. Por padrão, gera as sete. |
