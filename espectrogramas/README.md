@@ -26,9 +26,12 @@ Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real
 | --- | --- |
 | `--tipos stft stft_alta` | Gera só as representações indicadas. Por padrão, gera as sete. |
 | `--formato jpg` | Gera `.jpg` com qualidade 95 e sem subamostragem de cor. O padrão é `.png`, com compressão sem perdas. |
+| `--formato npz` | Guarda os mapas selecionados em um único arquivo NumPy comprimido por áudio. |
 | `--tamanho 300 300` | Fixa largura e altura como no exemplo. O padrão mantém as dimensões da matriz, com largura variável conforme a duração. |
+| `--limite 320 320` | No NPZ, limita largura e altura sem ampliar mapas menores. |
 | `--trabalhadores 4` | Usa quatro processos. O padrão é um processo. |
 | `--sobrescrever` | Refaz as imagens existentes. Use ao alterar parâmetros ou dimensões mantendo o mesmo caminho de saída. |
+| `--espaco-minimo-gb 12` | Interrompe um lote quando o espaço livre cai abaixo do limite configurado. |
 
 Cada imagem é gravada primeiro em um arquivo temporário e movida para o destino quando a gravação termina. Ao repetir o comando, o conversor pula as imagens já presentes e completa as que faltam. Ao final, informa quantas imagens gravou, quantas já existiam e quantas falhas encontrou. O código de saída é diferente de zero se houver falhas.
 
@@ -39,6 +42,24 @@ Nesta revisão, `stft_alta`, `multitaper` e `lpc` ocupam as vagas de `loglfb`, `
 ## Nomes e protocolos
 
 A saída segue `<saida>/<tipo>/<base>/<caminho-relativo>`. Por exemplo, `ASVspoof2019_PA_train/flac/PA_T_0000001.flac`, relativo à raiz PA 2019, vira `espectrogramas/saida/stft/2019-pa/ASVspoof2019_PA_train/flac/PA_T_0000001.png`. As demais representações usam o mesmo nome individual. A pasta `espectrogramas/saida` é ignorada pelo Git.
+
+### Matrizes NumPy comprimidas para bases grandes
+
+O NPZ guarda valores de 0 a 255 (`uint8`) das mesmas representações, com frequência crescente nas linhas e tempo nas colunas. Cada arquivo possui uma matriz por tipo selecionado. Por exemplo, `PA_E_1000001.flac` vira `<saida>/npz/2021-pa/flac/PA_E_1000001.npz`. Esse formato pode ser lido diretamente no Python para preparar as entradas do TensorFlow. [Documentação do formato NPZ](https://numpy.org/doc/stable/reference/generated/numpy.savez_compressed.html)
+
+```powershell
+.\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato npz --limite 320 320 --trabalhadores 6 --espaco-minimo-gb 12
+```
+
+```python
+import numpy as np
+
+with np.load("PA_E_1000001.npz", allow_pickle=False) as arquivo:
+    stft = arquivo["stft"].astype(np.float32) / 255
+    logmel = arquivo["logmel"].astype(np.float32) / 255
+```
+
+O limite de dimensões reduz somente os mapas que o excedem. Os arquivos NPZ contêm as matrizes quantizadas, sem a paleta de cores. Para visualização, os valores podem ser convertidos na mesma paleta `magma` usada nos PNGs. A frequência mais baixa aparece na parte inferior da imagem renderizada.
 
 Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e dos identificadores. Se o protocolo traz apenas `PA_T_0000001`, acrescente `.png` ao montar o caminho da imagem. Se o carregador já monta o caminho relativo do FLAC, troque a raiz e use `with_suffix(".png")`. Para JPEG, use `.jpg`. Use os metadados entregues com o seu pacote, incluindo os da extensão PA Real quando você usar `2019-pa-real`. As subdivisões de avaliação do 2021 continuam definidas pelas chaves oficiais. [Base e protocolos de 2019](https://datashare.ed.ac.uk/items/31074a11-b6f6-4e92-a4ad-07093f8c0c45) · [Chaves e pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
