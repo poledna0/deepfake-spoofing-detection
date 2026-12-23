@@ -6,10 +6,23 @@ O objetivo é descobrir se modelos especializados em ambientes acústicos difere
 
 - [x] Implementar sete representações e publicar o conversor na `main`.
 - [ ] Conferir os arquivos PA 2019 simulado, PA Real 2019, PA 2021 e seus protocolos.
-- [ ] Criar um catálogo (CSV) com uma linha por gravação, identificador, caminho do FLAC, rótulo, locutor, partição, condição acústica, informação de ataque quando disponível e caminho do espectrograma.
+- [x] Criar os catálogos (CSV) com uma linha por registro CM, identificador, caminho do FLAC, rótulo, locutor, partição, condição acústica, informação de ataque quando disponível e caminhos dos espectrogramas.
 - [ ] Conferir quantos áudios `bonafide` e `spoof` existem em cada condição e detectar arquivos faltantes.
-- [ ] Gerar um lote pequeno de STFT e Log-Mel e conferir se os identificadores correspondem aos do catálogo.
+- [x] Gerar os sete tipos para todas as quatro partições disponíveis no servidor (8.289.162 representações, sem falhas na geração).
+- [x] Executar os catálogos no servidor e conferir correspondência com os protocolos, existência dos sete espectrogramas de cada registro CM e integridade de uma amostra de matrizes por partição. O código está em [preparacao_dados/](preparacao_dados/README.md).
 - [ ] Definir as partições de treino, desenvolvimento e teste e testar o carregamento de dados no TensorFlow.
+
+Os quatro catálogos foram gerados com sucesso no servidor capvaresca.
+
+| Partição | Registros CM | FLACs sem registro CM |
+| --- | ---: | ---: |
+| PA 2019 Train | 54.000 | 0 |
+| PA 2019 Dev | 29.700 | 3.834 |
+| PA 2019 Eval | 134.730 | 18.792 |
+| PA 2021 Eval | 943.110 | 0 |
+| **Total** | **1.161.540** | **22.626** |
+
+Os FLACs sem registro CM foram listados separadamente. Os modelos usarão os registros rotulados pelos protocolos oficiais. Os resumos JSON permitem conferir as contagens por classe e condição antes de definir os experimentos. A base PA Real 2019 ainda está pendente.
 
 O PA 2019 simulado é necessário para estudar a transferência proposta pelo orientador. Seus códigos acústicos representam combinações de tamanho de sala, reverberação e distância. Eles devem ser interpretados conforme o protocolo oficial. A equivalência entre uma condição e uma sala física, assim como os níveis de dificuldade, depende dos metadados disponíveis. [Plano PA 2019](https://datashare.ed.ac.uk/bitstream/handle/10283/3336/asvspoof2019_evaluation_plan.pdf?sequence=1) · [Metadados PA 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
