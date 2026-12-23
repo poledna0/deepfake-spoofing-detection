@@ -1,0 +1,22 @@
+[geral]
+espectrogramas = /home/henrique/raid/pibic-espectrogramas
+saida = saida
+formato = npz
+tamanho = 224 224
+amostras_validacao = 10
+
+[train_2019]
+flac = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_train/flac
+protocolo = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_cm_protocols/ASVspoof2019.PA.cm.train.trn.txt
+
+[dev_2019]
+flac = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_dev/flac
+protocolo = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_cm_protocols/ASVspoof2019.PA.cm.dev.trl.txt
+
+[eval_2019]
+flac = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_eval/flac
+protocolo = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_cm_protocols/ASVspoof2019.PA.cm.eval.trl.txt
+
+[eval_2021]
+flac = /home/henrique/2627PIBIC/dataset/2021EVAL-PA/ASVspoof2021_PA_eval/flac
+protocolo = /home/henrique/2627PIBIC/dataset/keys/PA/CM/trial_metadata.txt

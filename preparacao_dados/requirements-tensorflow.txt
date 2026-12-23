@@ -1,0 +1,2 @@
+-r ../espectrogramas/requirements.txt
+tensorflow
