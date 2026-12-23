@@ -1,5 +1,8 @@
+# Servidor capvaresca. Caminhos dos quatro protocolos CM conferidos.
 [geral]
+# Raiz dos NPZs já gerados, organizada por tipo, base e partição.
 espectrogramas = /home/henrique/raid/pibic-espectrogramas
+# Caminho relativo à pasta preparacao_dados, onde ficarão os CSVs e relatórios.
 saida = saida
 formato = npz
 tamanho = 224 224
@@ -19,4 +22,5 @@ protocolo = /home/henrique/2627PIBIC/dataset/2019COMPLETO/ASVspoof2019_PA_cm_pro
 
 [eval_2021]
 flac = /home/henrique/2627PIBIC/dataset/2021EVAL-PA/ASVspoof2021_PA_eval/flac
+# Chaves CM de detecção de replay usadas para os rótulos do catálogo.
 protocolo = /home/henrique/2627PIBIC/dataset/keys/PA/CM/trial_metadata.txt
