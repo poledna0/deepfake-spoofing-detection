@@ -58,6 +58,8 @@ A [análise dos catálogos](04-catalogos.md#como-conferir-as-condições-de-2019
 
 No treino, um classificador que sempre responde `spoof` acertaria 90% das gravações e erraria todas as genuínas. Por isso vamos comparar os modelos por EER. Os nove códigos de ataque aparecem em todas as condições, mas no treino há de 12 a 440 exemplos por combinação de condição e ataque. Ao comparar especialistas, vamos registrar também essa distribuição.
 
+**Entre bases**, os 67 IDs de locutor de `eval_2019` se repetem no subconjunto `eval` de 2021. A interseção deste subconjunto com treino e desenvolvimento de 2019 é vazia. A frase “zero locutores em comum” vale para os três pares internos de 2019. [Como reproduzir e interpretar a conferência](04-catalogos.md#quem-fala-em-que-ambiente-e-o-que-ficou-de-fora)
+
 Para testar combinações acústicas inéditas, precisamos excluir os códigos reservados do treino e da seleção de hiperparâmetros. A divisão oficial por si só repete os 27 códigos entre partições.
 
 O PA 2019 simulado é necessário para estudar a transferência proposta pelo orientador. Seus códigos acústicos representam combinações de tamanho de sala, reverberação e distância. Eles devem ser interpretados conforme o protocolo oficial. A equivalência entre uma condição e uma sala física, assim como os níveis de dificuldade, depende dos metadados disponíveis. [Plano PA 2019](https://datashare.ed.ac.uk/bitstream/handle/10283/3336/asvspoof2019_evaluation_plan.pdf?sequence=1) · [Metadados PA 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)

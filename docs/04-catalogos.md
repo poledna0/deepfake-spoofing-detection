@@ -66,6 +66,40 @@ O comando lê apenas os três CSVs de 2019. Se os arquivos estiverem em outra pa
 
 Com o conjunto usado no projeto, o terminal mostra 54.000, 29.700 e 134.730 gravações nas partições de 2019. Abra `preparacao_dados/saida/condicoes_2019.csv` e confira se as duas colunas de classe têm contagens positivas em cada linha. Se uma classe estiver ausente, não será possível calcular um EER isolado para aquele grupo. Nesta análise, todas as 81 linhas contêm gravações das duas classes.
 
+## Quem fala, em que ambiente e o que ficou de fora?
+
+Para testar a especialização por ambiente, precisamos separar **quem fala** de **onde e como o áudio foi captado**. Imagine um locutor dizendo a mesma frase em duas situações. Podemos mudar a posição do microfone dentro da mesma sala. A combinação acústica muda, mesmo que a sala continue a mesma. Duas salas também podem ter tamanho e reverberação na mesma faixa. Por isso precisamos dizer qual fator foi reservado.
+
+| Pergunta | PA 2019 simulado | PA 2021, subconjunto `eval` |
+| --- | --- | --- |
+| Quem fala? | `locutor`. Há 20 IDs no treino, 20 na validação e 67 no teste. | `locutor`. Há 67 IDs. |
+| Onde ocorre a verificação? | `condicao_acustica` combina tamanho da sala, reverberação e distância até o microfone. | `sala_asv` identifica a sala de verificação, de `R1` a `R9`. |
+| Onde se capturou o áudio para o ataque? | O código de ataque indica uma categoria de distância e a qualidade de reprodução. O protocolo CM usado aqui não fornece um ID individual da sala. | `sala_atacante` identifica a sala de captura, de `r1` a `r9`, quando aplicável. |
+
+**O que o piloto controla.** O locutor de treino `PA_0079` aparece nas 27 condições. Se apenas separássemos os locutores, cada rede ainda poderia treinar com as 27 combinações. O [gerador de rodadas](../preparacao_dados/dividir_condicoes.py) mantém a divisão de pessoas das partições oficiais e retira combinações inteiras do treino e da validação. O modelo recebe o áudio representado pela STFT. Os códigos e os IDs servem para montar as listas e conferir os erros.
+
+**O que significa uma condição vista.** O plano oficial de 2019 explica que a avaliação usa outras simulações dentro das mesmas categorias. Assim, um código já visto pode corresponder a uma resposta acústica específica nova. Reservar o código completo torna inédita também a combinação das três categorias. Para investigar um fator específico, podemos reservar todos os códigos de uma faixa de reverberação. [Protocolo de 2019, seção 4.2](https://www.asvspoof.org/asvspoof2019/asvspoof2019_evaluation_plan.pdf#page=7)
+
+**Conferência entre edições.** Nos CSVs locais, os 67 IDs de locutor de `eval_2019` coincidem com os 67 IDs do subconjunto `eval` de 2021. Nenhum deles aparece no treino ou desenvolvimento de 2019. A transferência mede a mudança de base com locutores novos em relação ao treino. Não podemos tratar os dois testes como populações independentes de locutores. A coincidência dos IDs, sozinha, também não prova que duas gravações usam o mesmo trecho de fala.
+
+Para reproduzir essa conferência na raiz do projeto, rode este trecho em Python. Ele lê apenas IDs, sem consultar os rótulos de teste nem gerar predições:
+
+```python
+import csv
+from pathlib import Path
+
+def locutores(nome):
+    with Path(f"preparacao_dados/saida/{nome}.csv").open(encoding="utf-8-sig", newline="") as f:
+        return {r["locutor"] for r in csv.DictReader(f)
+                if nome != "eval_2021" or r["subconjunto"] == "eval"}
+
+externos = locutores("eval_2021")
+for nome in ("train_2019", "dev_2019", "eval_2019"):
+    print(nome, len(locutores(nome) & externos), "IDs em comum com 2021 eval")
+```
+
+Para a avaliação externa, vamos apresentar os resultados por sala de verificação com os modelos já congelados. Os IDs de sala e locutor do teste não entram como pistas de decisão. [Chaves e fatores de 2021](https://github.com/asvspoof-challenge/2021/blob/main/eval-package/README.md)
+
 ## P1: separar as condições de treino e teste
 
 O primeiro piloto do orientador compara o mesmo classificador em duas situações: uma combinação acústica presente no treino e outra reservada. Usamos a [divisão por grupos do plano](07-plano-experimental.md#como-separar-condições-antes-do-treino). Esta é uma proposta de divisão do projeto dentro das partições de 2019. Os CSVs oficiais de entrada ficam intactos.

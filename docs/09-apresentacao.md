@@ -166,6 +166,12 @@ O gate pode concentrar quase toda a influência em uma única rede para qualquer
 Precisamos definir o fator antes da avaliação. Podemos, por exemplo, reservar uma categoria de qualidade de reprodução de 2019 e estudar a mudança de erro. Depois, examinar os pesos do gate por condição. Uma relação estatística entre pesos e condições pode sugerir especialização, mas sozinha não demonstra o mecanismo aprendido.
 </details>
 
+<details>
+<summary>Os dois testes avaliam pessoas diferentes?</summary>
+
+Em relação ao treino e desenvolvimento de 2019, sim. Entre os testes, encontramos os mesmos 67 IDs de locutor no PA 2019 Eval e no subconjunto oficial eval do PA 2021. A comparação entre edições mede transferência para outra base com identidades compartilhadas entre essas duas avaliações. [Ver a conferência](04-catalogos.md#quem-fala-em-que-ambiente-e-o-que-ficou-de-fora)
+</details>
+
 ## Demonstração ao vivo sem GPU
 
 Com os CSVs de 2019 disponíveis e as dependências instaladas, abra um terminal na raiz do projeto:
