@@ -1,8 +1,19 @@
-# Espectrogramas para acesso físico no ASVspoof
+# 03 · Gerar e conferir os espectrogramas
+
+[Índice](README.md) · [Roteiro de apresentação](09-apresentacao.md)
 
 O conversor lê FLACs e gera sete representações tempo-frequência para o ASVspoof 2019 PA Real e o ASVspoof 2021 PA. Também aceita o PA simulado de 2019, usado no desafio original. A estrutura segue o projeto de referência, com uma pasta por representação, caminho relativo preservado e imagens sem eixos nem bordas. [Gerador em lote do projeto de referência](https://github.com/poledna0/ASVspoof-Spectrogram/blob/main/espectograma/main.py)
 
-Para começar pelos conceitos de replay, espectrograma, CMR e mistura de especialistas, veja o [guia introdutório do MoE](README-MOE.md).
+Para começar pelos conceitos de replay, espectrograma, CMR e mistura de especialistas, veja o [guia de fundamentos](01-fundamentos.md), o [exemplo de MoE](06-modelos-e-metricas.md) e a [revisão de CMR](08-literatura.md).
+
+**Se você já recebeu os NPZs**, avance para [catálogos](04-catalogos.md) ou [transferência](05-tensorflow.md). Os comandos deste capítulo servem para reproduzir ou ampliar a geração. Trabalhe em uma saída separada se quiser experimentar novos parâmetros.
+
+| Programa | Quando usar |
+| --- | --- |
+| [main.py](../espectrogramas/main.py) | Um único arquivo ou uma raiz. Permite inspecionar uma representação antes de iniciar milhões de gravações. |
+| [gerar.py](../espectrogramas/gerar.py) | Várias partições configuradas. Valida as entradas e inicia uma chamada do conversor por vez. |
+| [caminhos.py](../espectrogramas/caminhos.py) | Módulo compartilhado que monta os caminhos relativos. |
+| [representacoes.py](../espectrogramas/representacoes.py) | Onde estão os parâmetros e os cálculos explicados no [capítulo 02](02-espectrogramas.md). |
 
 ## Instalação e execução
 
@@ -22,9 +33,21 @@ No Windows, rode os comandos abaixo. No Linux, use `.venv/bin/python` em lugar d
 
 Troque os caminhos de entrada pelos diretórios já extraídos. Em `2019-pa-real`, use a raiz dos áudios da extensão PA Real. No PA 2021, use a raiz do conjunto oficial de avaliação. Se também tiver o pacote `PA.zip` do desafio de 2019, use `--base 2019-pa` e aponte para a pasta que contém `ASVspoof2019_PA_train`, `ASVspoof2019_PA_dev` e `ASVspoof2019_PA_eval`. A busca é recursiva. Também é possível passar um único FLAC em `--entrada` para testar. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [PA 2021](https://zenodo.org/records/4834716)
 
-### Configuração por máquina
+## Primeiro teste com um FLAC
 
-Para rodar os lotes em máquinas diferentes, edite [config.txt](config.txt). Na seção `[geral]`, informe o diretório de saída, formato (`npz`, `png` ou `jpg`), resolução, número de processos, tipos e espaço mínimo livre. Na seção `[entradas]`, deixe sem `#` somente as partições que serão processadas naquela máquina. Informe o caminho absoluto até a pasta `flac` de cada uma. O exemplo vem configurado para o `dev` de 2019 no servidor capvaresca, com saída em `/home/henrique/raid/pibic-espectrogramas` no formato NPZ de 224 × 224. O caminho do eval de 2021 está comentado para ser confirmado antes de ativar.
+Substitua o caminho pelo de um FLAC existente. O comando é igual nos dois sistemas com o ambiente virtual ativado.
+
+```bash
+python espectrogramas/main.py --base 2019-pa --entrada "/dados/ASVspoof2019_PA_train/flac/PA_T_0000001.flac" --saida espectrogramas/saida/teste --formato npz --tipos stft logmel
+```
+
+Espere dois NPZs e uma prévia PNG por tipo. Abra a STFT com o [exemplo em Python](05-tensorflow.md). Se o log acusar `flac decoder lost sync`, confira `ffmpeg -version` no mesmo ambiente. O código tenta SoundFile, mistura os canais pela média e reamostra quando necessário. Se a biblioteca falhar na leitura, tenta FFmpeg com um canal e 16 kHz. Se ambos falharem, confira o arquivo original e registre o erro antes de repetir o lote.
+
+## Configuração por máquina
+
+**Dois nomes para o mesmo treino:** `treino_2019` identifica a entrada no conversor. A preparação usa `train_2019` para nomear o CSV e selecionar a partição no carregador. Os dois apontam para `ASVspoof2019_PA_train/flac`.
+
+Para rodar os lotes em máquinas diferentes, edite [config.txt](../espectrogramas/config.txt). Na seção `[geral]`, informe o diretório de saída, formato (`npz`, `png` ou `jpg`), resolução, número de processos, tipos e espaço mínimo livre. Na seção `[entradas]`, deixe sem `#` somente as partições que serão processadas naquela máquina. Informe o caminho absoluto até a pasta `flac` de cada uma. A configuração versionada ativa treino, desenvolvimento e avaliação de 2019 e avaliação de 2021. A saída é NPZ de 224 × 224. Ao testar em outra máquina, comente todas as entradas indisponíveis antes de rodar.
 
 ```bash
 python espectrogramas/gerar.py
@@ -60,7 +83,7 @@ Cada NPZ contém uma matriz do tipo indicado na pasta. São sete arquivos por á
 
 O `catalogo_pa.py` também aceita o caminho direto até `flac` do PA 2021, mantendo os mesmos caminhos de saída que o gerador configurado.
 
-### Geração integral em PNG na máquina de processamento
+## Alternativa em PNG e estimativas de armazenamento
 
 Para o PA 2021 completo, extraia as sete partes do arquivo oficial na mesma raiz, preservando a pasta `ASVspoof2021_PA_eval/flac`. O protocolo CM oficial contém 943.110 identificadores. Com sete mapas por áudio, o conjunto completo gera 6.601.770 imagens PNG. A resolução padrão é **224 × 224**, compatível com as dimensões de entrada usadas com frequência em redes pré-treinadas do Keras. [Keras Applications](https://keras.io/api/applications/)
 
@@ -71,7 +94,7 @@ Em uma amostra da base completa, a projeção para 224 × 224 foi de aproximadam
 .\.venv\Scripts\python.exe espectrogramas/main.py --base 2021-pa --entrada "../dataset/ASVspoof2021_PA_eval" --saida "../dataset-espectograma" --formato png --trabalhadores 6 --espaco-minimo-gb 12
 ```
 
-O catálogo guarda uma coluna com o caminho de cada uma das sete representações. Ajuste os caminhos e o número de processos à máquina usada. Os exemplos de um mesmo áudio oficial na resolução padrão de 224 × 224 estão em [ex/](ex/).
+O catálogo auxiliar guarda uma coluna com o caminho de cada uma das sete representações. Ajuste os caminhos e o número de processos à máquina usada. Os exemplos de um mesmo áudio oficial na resolução padrão de 224 × 224 estão em [galeria do projeto](02-espectrogramas.md).
 
 | Opção | Efeito |
 | --- | --- |
@@ -132,36 +155,26 @@ Os protocolos oficiais continuam sendo a fonte dos rótulos, dos subconjuntos e 
 
 O PA 2019 do desafio usa replay simulado sob condições acústicas controladas. O PA Real 2019 é uma extensão distribuída separadamente com 2.700 áudios gravados e reproduzidos em três laboratórios. O PA 2021 também inclui replay capturado em salas reais, além de subconjuntos adicionais. Em cada base, a mesma extração vale para `bonafide` e `spoof`. Uma voz humana reproduzida e gravada novamente pode ter rótulo `spoof` em PA. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [Análise oficial do ASVspoof 2021](https://arxiv.org/html/2210.02437)
 
-## Resultados publicados em PA
-
-| Estudo | Resultado publicado | Condições |
-| --- | --- | --- |
-| Sánchez et al., 2024 | O mesmo sistema STFT-LCNN, com treino em PA 2019 simulado, obteve EER de 3,03% no PA 2019 simulado, 30,12% no PA Real 2019 e 44,06% no PA 2021. | Configuração sem aumento de dados. Na avaliação de PA Real 2019, o uso de respostas impulsivas de salas no treino reduziu o EER a 26,67%. [IberSPEECH 2024](https://www.isca-archive.org/iberspeech_2024/sanchez24_iberspeech.pdf) |
-| Huang e Pun, 2025 | O sistema híbrido obteve EER de 8,95% no PA Real 2019 e 9,67% no PA 2021, com min t-DCF de 0,3025 e 0,4376, respectivamente. | O sistema combina Log-Mel, uma representação aprendida do áudio e autoatenção. Na avaliação PA 2021, os hiperparâmetros foram ajustados no subconjunto `progress`. [Artigo publicado](https://doi.org/10.1111/exsy.70054) · [Tabelas VI e VII](https://arxiv.org/pdf/2401.05614) |
-| Bekiryazıcı et al., 2026 | A estimativa de resposta de canal por VAE e SE-Res2Net50 obteve EER de 17,95% e min t-DCF de 0,5698 no PA 2021. A STFT logarítmica com o mesmo classificador obteve EER de 35,06%. | O estimador aprende a reconstruir um espectro de fala limpa. Na fusão de escores, o EER chegou a 17,83% com o ajuste da fusão feito em PA 2019 `dev`. [IEEE Access](https://doi.org/10.1109/ACCESS.2026.3708257) |
-
-Os resultados medem sistemas completos. Os experimentos variam em dados de ajuste, arquitetura e pré-processamento. No escopo atual, os sete mapas são extraídos de cada FLAC individualmente. Os métodos de resposta de canal publicados em 2026 combinam estimadores espectrais ou um VAE com um modelo de referência para fala limpa. [Estimativa espectral e CMR](https://doi.org/10.1016/j.csl.2025.101906) · [VAE-CMR](https://doi.org/10.1109/ACCESS.2026.3708257)
-
-## Representações selecionadas
-
-Os três perfis PA compartilham os mesmos parâmetros para permitir a comparação entre bases. A seleção prioriza evidências do PA Real 2019 e do PA 2021 e inclui dois estimadores espectrais reavaliados em 2026 que podem ser calculados sem treino. A ordem da tabela é uma ordem de investigação.
-
-| Tipo | Parâmetros deste código | Evidência no ASVspoof |
-| --- | --- | --- |
-| `stft` | Log da potência da STFT com FFT 2048, Hamming de 50 ms e passo de 20 ms. | Referência de banda inteira. O primeiro colocado do desafio PA 2021 usou espectrogramas logarítmicos e obteve EER de 24,25% e min t-DCF de 0,6824. [Liu et al., 2023](https://arxiv.org/html/2210.02437) |
-| `stft_alta` | Recorte de 4–8 kHz da STFT, com a mesma referência em dB da banda inteira. | No PA 2021, Lu et al. reportaram EER de 35,77% com 4–8 kHz e 40,25% com banda inteira. A comparação deste projeto usa o recorte fixo. O método de treino e teste em bandas cruzadas é outra configuração do artigo. [Lu et al., 2022, tabela 1](https://www.isca-archive.org/odyssey_2022/lu22_odyssey.pdf) |
-| `multitaper` | Média de quatro espectros de potência por quadro, com janelas DPSS periódicas de 50 ms, `NW=2,5`, FFT 2048 e passo de 20 ms. | O estudo de 2026 avaliou multitaper como estimador para CMR em diferentes bases de replay. Aqui, o mapa contém a potência estimada diretamente do áudio. [Bekiryazıcı et al., 2026](https://doi.org/10.1016/j.csl.2025.101906) · [DPSS no SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.dpss.html) |
-| `lpc` | Envoltória logarítmica da potência por predição linear de ordem 20 usando Burg, Hann de 32 ms, passo de 10 ms e FFT 1024. Considera a potência do erro de predição por quadro. | O estudo de 2026 obteve EER de 1,34% no PA 2019 simulado combinando predição linear com LFCC-CMR. Esse valor corresponde ao sistema completo do artigo. A saída deste projeto é a envoltória espectral. [Bekiryazıcı et al., 2026](https://doi.org/10.1016/j.csl.2025.101906) · [LPC no Librosa](https://librosa.org/doc/0.11.0/generated/librosa.lpc.html) |
-| `group_delay` | Atraso de grupo com duas STFTs, uma ponderada pela posição na janela. A divisão é estabilizada em bins de baixa energia. | Cai et al. reportaram EER de 1,08% no PA 2019 simulado com atraso de grupo e aumento de dados. No PA 2021, Yoon e Yu incluíram atraso de grupo na fusão que obteve EER de 29,55%. [Cai et al., 2019](https://www.isca-archive.org/interspeech_2019/cai19_interspeech.pdf) · [Yoon e Yu, 2021](https://www.isca-archive.org/asvspoof_2021/yoon21_asvspoof.pdf) |
-| `logmel` | 40 bandas Mel Slaney, FFT 1024, Hann de 64 ms e passo de 8 ms. | A STC usou 40 bandas em vários sistemas da fusão de PA 2021. Huang e Pun também usaram espectrogramas Mel em um dos ramos do sistema híbrido. [Tomilov et al., 2021](https://www.isca-archive.org/asvspoof_2021/tomilov21_asvspoof.pdf) · [Huang e Pun, 2025](https://doi.org/10.1111/exsy.70054) |
-| `cqt` | Log da potência da transformada de Q constante, 84 bandas em sete oitavas, 12 por oitava, primeiro centro em 62,5 Hz e passo de 8 ms. | O CQT-LCNN de Das obteve EER de 31,82% em PA 2021. No PA Real 2019, Huang e Pun reportaram EER de 25,14% com a implementação CQT-LCNN usada na comparação. [Das, 2021](https://www.isca-archive.org/asvspoof_2021/das21_asvspoof.pdf) · [Huang e Pun, tabela VI](https://arxiv.org/pdf/2401.05614) |
-
-Todos os perfis usam mono a 16 kHz. A CQT usa centros até aproximadamente 7,55 kHz e os demais mapas chegam a 8 kHz. Para os mapas de potência, o pico do mapa inteiro define 0 dB e a faixa de −80 a 0 dB ocupa 256 níveis da paleta `magma`. Essa referência conserva o contraste relativo e descarta diferenças de nível absoluto entre áudios. Na STFT de banda alta, o pico da banda inteira continua sendo a referência. O atraso de grupo usa escala assinada limitada à meia janela. O tempo corre da esquerda para a direita e as baixas frequências ficam embaixo.
-
-O conversor usa a duração inteira do áudio, incluindo pausas e extremidades. A resolução fixa reamostra o mapa por vizinho mais próximo, o que pode descartar detalhes finos, especialmente com FFT 2048. Para preservar uma coluna por quadro e uma linha por banda ou bin de frequência, use `--nativo`. [Análise oficial da influência dos trechos sem fala](https://arxiv.org/html/2210.02437#S4.SS1)
-
-Uma comparação entre as sete entradas requer o mesmo classificador e o mesmo protocolo de treino para cada tipo. Para medir a transferência do PA simulado para replay real, ajuste no `dev` do PA 2019 e reporte PA Real 2019 e PA 2021 separadamente. No PA 2021, use EER e min t-DCF com as chaves oficiais e indique o subconjunto avaliado. [Protocolo e métricas do PA 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
-
 ## Verificação
 
-A geração foi verificada no Windows com `PA_T_0000001.flac` do projeto de referência e dois FLACs oficiais do PA 2021. Foram conferidos nomes, dimensões e integridade dos 21 PNGs e sete JPEGs de 300 × 300. Sinais de teste com silêncio, valor constante e tons verificaram as dimensões e a estabilidade numérica dos mapas, além do recorte em 4 kHz e dos picos do LPC. A execução com `2019-pa-real` foi verificada com o FLAC de referência. A validação com os áudios da extensão PA Real e a conversão integral das bases permanecem pendentes.
+Nos primeiros testes, a geração foi verificada no Windows com `PA_T_0000001.flac` do projeto de referência e dois FLACs oficiais do PA 2021. Foram conferidos nomes, dimensões e integridade dos 21 PNGs e sete JPEGs de 300 × 300. Sinais de teste com silêncio, valor constante e tons verificaram as dimensões e a estabilidade numérica dos mapas, além do recorte em 4 kHz e dos picos do LPC. A execução com `2019-pa-real` foi verificada com o FLAC de referência. As quatro partições configuradas já foram convertidas no servidor. A validação da extensão PA Real continua pendente. Consulte os [totais registrados](07-plano-experimental.md).
+
+O exemplo NumPy divide por 255 para inspecionar os valores entre 0 e 1. O [carregador de treino](05-tensorflow.md) conserva a escala de 0 a 255 até a etapa de pré-processamento da arquitetura.
+
+## Como trabalhar em mais de uma máquina
+
+1. Faça uma cópia local da configuração e ative só as entradas daquela máquina. O script confere todas elas antes de começar. Em 2019, o nome da pasta acima de `flac` identifica a partição.
+2. Selecione conjuntos de entrada separados. Os processos configurados em `trabalhadores` dividem os áudios de uma tarefa. O lançador passa à próxima partição quando a anterior termina com sucesso.
+3. Compare formato, tamanho e tipos em cada máquina. Se mudar o cálculo, prefira uma nova pasta de saída. O conversor decide o que pular pela existência do destino, sem ler a configuração que gerou cada matriz.
+4. Verifique o resumo de cada partição. Some `gravadas + puladas` e compare com o número de FLACs multiplicado pelos tipos solicitados. Se houve erro, investigue os IDs antes de gerar o catálogo.
+
+**Como uma retomada funcionou no treino.** O log registrou 375.054 arquivos novos e 2.946 existentes. A soma dá 378.000, ou 54.000 gravações × 7 tipos. Um contador de arquivos existentes inclui mapas de execuções anteriores. Os registros publicados no CSV passam pela [conferência de integridade](04-catalogos.md).
+
+| Sintoma | Primeira verificação |
+| --- | --- |
+| O lote parou por pouco espaço | Confira a partição de saída. O programa compara GB decimais antes de começar e a cada 256 resultados. |
+| O NPZ existe mas o leitor acusa uma chave ausente | Compare a chave com o tipo da pasta. Arquivos antigos podem ter sido gravados no formato agrupado. |
+| Só aparecem exemplos em `ex/` | Abra a pasta do tipo, por exemplo `stft/`, para encontrar os NPZs por gravação. |
+| O log diz que tudo foi pulado | Veja se os caminhos já existem. O conversor também tenta exportar a prévia na retomada. |
+
+[Voltar ao índice](README.md) · [Próximo capítulo: protocolos e catálogos](04-catalogos.md)
