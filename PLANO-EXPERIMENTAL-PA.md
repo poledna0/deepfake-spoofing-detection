@@ -10,7 +10,10 @@ O objetivo é descobrir se modelos especializados em ambientes acústicos difere
 - [ ] Conferir quantos áudios `bonafide` e `spoof` existem em cada condição e detectar arquivos faltantes.
 - [x] Gerar os sete tipos para todas as quatro partições disponíveis no servidor (8.289.162 representações, sem falhas na geração).
 - [x] Executar os catálogos no servidor e conferir correspondência com os protocolos, existência dos sete espectrogramas de cada registro CM e integridade de uma amostra de matrizes por partição. O código está em [preparacao_dados/](preparacao_dados/README.md).
-- [ ] Definir as partições de treino, desenvolvimento e teste e testar o carregamento de dados no TensorFlow.
+- [x] Compactar os espectrogramas e os catálogos para transferência.
+- [ ] Definir, com os catálogos de 2019, quais condições acústicas serão vistas no treino e quais ficarão reservadas para teste.
+- [ ] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
+- [ ] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
 
 Os quatro catálogos foram gerados com sucesso no servidor capvaresca.
 
