@@ -20,6 +20,16 @@ Para conferir apenas o treino primeiro:
 
 Por padrão, a saída local `preparacao_dados/saida/` fica fora do Git. Cada partição possui seu próprio CSV, resumo JSON, lista de FLACs sem registro CM e lista de falhas. A validação verifica a existência e o tamanho não nulo dos sete arquivos de cada registro, além de abrir os sete mapas de dez gravações escolhidas com semente fixa por partição. Nos NPZs, confere a chave, o tipo `uint8` e as dimensões 224 × 224. Ajuste `amostras_validacao` para conferir mais gravações. Se houver falhas, a geração daquela partição termina com erro e não publica um novo CSV. Um catálogo anterior pode continuar no disco; confira o resumo mais recente antes de usá-lo.
 
+## Como conferir as condições de 2019 em outra máquina
+
+Com os quatro CSVs já extraídos em `preparacao_dados/saida/`, execute na raiz do projeto:
+
+```bash
+python -m preparacao_dados.analisar_condicoes
+```
+
+O comando lê apenas os três CSVs de 2019. Cada linha de `saida/condicoes_2019.csv` resume uma condição em uma partição. As colunas `AA` a `CC` detalham os ataques e somam o total de `spoof` da linha. Confira também os IDs e locutores em comum impressos no terminal. Essa comparação detecta coincidências de identificadores, mas não testa se duas gravações têm conteúdo acústico idêntico.
+
 ## Por que usar os protocolos?
 
 O protocolo CM (countermeasure) informa quais gravações entram na detecção de ataques e seus rótulos. O nome do FLAC identifica a gravação. `bonafide` significa fala genuína e recebe classe `0`; `spoof` significa ataque e recebe classe `1`. A voz reproduzida em um alto-falante pode originalmente pertencer a uma pessoa real, porém o replay é um ataque.

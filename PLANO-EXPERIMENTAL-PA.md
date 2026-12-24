@@ -7,7 +7,7 @@ O objetivo é descobrir se modelos especializados em ambientes acústicos difere
 - [x] Implementar sete representações e publicar o conversor na `main`.
 - [ ] Conferir os arquivos PA 2019 simulado, PA Real 2019, PA 2021 e seus protocolos.
 - [x] Criar os catálogos (CSV) com uma linha por registro CM, identificador, caminho do FLAC, rótulo, locutor, partição, condição acústica, informação de ataque quando disponível e caminhos dos espectrogramas.
-- [ ] Conferir quantos áudios `bonafide` e `spoof` existem em cada condição e detectar arquivos faltantes.
+- [x] Conferir as classes por condição no PA 2019 e verificar os arquivos dos registros CM disponíveis.
 - [x] Gerar os sete tipos para todas as quatro partições disponíveis no servidor (8.289.162 representações, sem falhas na geração).
 - [x] Executar os catálogos no servidor e conferir correspondência com os protocolos, existência dos sete espectrogramas de cada registro CM e integridade de uma amostra de matrizes por partição. O código está em [preparacao_dados/](preparacao_dados/README.md).
 - [x] Compactar os espectrogramas e os catálogos para transferência.
@@ -25,7 +25,21 @@ Os quatro catálogos foram gerados com sucesso no servidor capvaresca.
 | PA 2021 Eval | 943.110 | 0 |
 | **Total** | **1.161.540** | **22.626** |
 
-Os FLACs sem registro CM foram listados separadamente. Os modelos usarão os registros rotulados pelos protocolos oficiais. Os resumos JSON permitem conferir as contagens por classe e condição antes de definir os experimentos. A base PA Real 2019 ainda está pendente.
+Os FLACs sem registro CM foram listados separadamente. Os modelos usarão os registros rotulados pelos protocolos oficiais. A base PA Real 2019 ainda está pendente.
+
+### Distribuição por condição no PA 2019
+
+A [análise dos catálogos](preparacao_dados/README.md#como-conferir-as-condições-de-2019-em-outra-máquina) encontrou os mesmos 27 códigos acústicos em treino, desenvolvimento e avaliação. Cada código tem as contagens abaixo. Os três pares de partições apresentaram zero IDs de gravação e zero IDs de locutor em comum.
+
+| Partição | Genuínos por condição | Replays por condição | Locutores por condição |
+| --- | ---: | ---: | ---: |
+| Train | 200 | 1.800 | 20 |
+| Dev | 200 | 900 | 20 |
+| Eval | 670 | 4.320 | 67 |
+
+No treino, um classificador que sempre responde `spoof` acertaria 90% das gravações e erraria todas as genuínas. Por isso vamos comparar os modelos por EER. Os nove códigos de ataque aparecem em todas as condições, mas no treino há de 12 a 440 exemplos por combinação de condição e ataque. Ao comparar especialistas, vamos registrar também essa distribuição.
+
+Para testar combinações acústicas inéditas, precisamos excluir os códigos reservados do treino e da seleção de hiperparâmetros. A divisão oficial por si só repete os 27 códigos entre partições.
 
 O PA 2019 simulado é necessário para estudar a transferência proposta pelo orientador. Seus códigos acústicos representam combinações de tamanho de sala, reverberação e distância. Eles devem ser interpretados conforme o protocolo oficial. A equivalência entre uma condição e uma sala física, assim como os níveis de dificuldade, depende dos metadados disponíveis. [Plano PA 2019](https://datashare.ed.ac.uk/bitstream/handle/10283/3336/asvspoof2019_evaluation_plan.pdf?sequence=1) · [Metadados PA 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
