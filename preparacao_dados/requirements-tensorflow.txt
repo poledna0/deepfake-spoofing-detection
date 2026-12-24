@@ -1,2 +1,3 @@
 -r ../espectrogramas/requirements.txt
-tensorflow
+tensorflow>=2.16,<2.22
+scikit-learn>=1.3,<2

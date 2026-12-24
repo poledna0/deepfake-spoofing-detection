@@ -1,4 +1,4 @@
-"""Carregamento de um tipo de NPZ para futuros modelos de imagem no TensorFlow."""
+"""Carregamento de um tipo de NPZ para modelos de imagem no TensorFlow."""
 
 import argparse
 import csv
@@ -23,9 +23,29 @@ def criar_dataset(catalogo, raiz, tipo, tamanho=(224, 224), lote=32, treino=Fals
     import tensorflow as tf
 
     def registros():
-        with Path(catalogo).open(encoding="utf-8", newline="") as arquivo:
+        with Path(catalogo).open(encoding="utf-8-sig", newline="") as arquivo:
             for linha in csv.DictReader(arquivo):
                 yield str(Path(raiz) / linha[tipo]), int(linha["classe"])
+
+    dataset = tf.data.Dataset.from_generator(registros, output_signature=(
+        tf.TensorSpec((), tf.string), tf.TensorSpec((), tf.int32)))
+    return preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, 4096)
+
+
+def dataset_registros(registros, raiz, tipo, tamanho=(224, 224), lote=32, treino=False, semente=42):
+    """Materializa só os caminhos e rótulos. As matrizes são abertas em paralelo por lote."""
+    import tensorflow as tf
+
+    if not registros or lote < 1:
+        raise ValueError("Informe registros e um lote positivo")
+    caminhos = [str(Path(raiz) / caminho) for caminho, _ in registros]
+    classes = [classe for _, classe in registros]
+    dataset = tf.data.Dataset.from_tensor_slices((caminhos, classes))
+    return preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, len(registros))
+
+
+def preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, buffer):
+    import tensorflow as tf
 
     def carregar(caminho, classe):
         imagem = tf.numpy_function(lambda p: ler_matriz(np.asarray(p).item().decode("utf-8"), tipo, tamanho),
@@ -33,10 +53,9 @@ def criar_dataset(catalogo, raiz, tipo, tamanho=(224, 224), lote=32, treino=Fals
         imagem.set_shape((tamanho[1], tamanho[0], 3))
         return imagem, classe
 
-    dataset = tf.data.Dataset.from_generator(registros, output_signature=(
-        tf.TensorSpec((), tf.string), tf.TensorSpec((), tf.int32)))
     if treino:
-        dataset = dataset.shuffle(4096, seed=semente, reshuffle_each_iteration=True)
+        # Embaralhar os caminhos antes de abrir os NPZs economiza memória.
+        dataset = dataset.shuffle(buffer, seed=semente, reshuffle_each_iteration=True)
     return dataset.map(carregar, num_parallel_calls=tf.data.AUTOTUNE).batch(lote).prefetch(tf.data.AUTOTUNE)
 
 
