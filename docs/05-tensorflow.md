@@ -140,6 +140,15 @@ O primeiro eixo é o número de gravações. Os dois seguintes são altura e lar
 - Se aparecer `KeyError`, compare o cabeçalho do CSV e `arquivo.files` com o tipo solicitado.
 - Se aparecer `NPZ incompatível`, confira o tamanho e o tipo do dado. A resolução nativa geralmente exige outra estratégia para formar os lotes.
 
-**Antes do treino com condições reservadas**, use uma lista de treino filtrada e a validação correspondente. O comando de inspeção lê o CSV integral da partição. O carregador atual ainda não aplica automaticamente a reserva acústica.
+### Testar a primeira rodada da P1
+
+Após [gerar os CSVs filtrados](04-catalogos.md#p1-separar-as-condições-de-treino-e-teste), faça uma cópia de `gpu.txt` chamada `preparacao_dados/saida/gpu-grupo-0.txt`. Nessa cópia, mantenha a raiz dos espectrogramas e coloque `saida = p1/grupo_0`. Assim, o carregador lê as listas da rodada sem duplicar os mapas.
+
+```bash
+.venv/bin/python -m preparacao_dados.carregamento --config preparacao_dados/saida/gpu-grupo-0.txt --particao train_2019 --tipo stft --lote 8
+.venv/bin/python -m preparacao_dados.carregamento --config preparacao_dados/saida/gpu-grupo-0.txt --particao dev_2019 --tipo stft --lote 8
+```
+
+Sem esse ajuste, a configuração original lê o treino completo. Para o teste final, vamos passar os dois CSVs de avaliação separadamente à função `criar_dataset` com `treino=False`. A interface de linha de comando atual aceita apenas os nomes das quatro partições originais.
 
 [Voltar ao índice](README.md) · [Próximo capítulo: modelos e métricas](06-modelos-e-metricas.md)

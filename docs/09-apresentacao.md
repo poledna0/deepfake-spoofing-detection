@@ -64,7 +64,7 @@ Use o [exemplo dos três escores fictícios](06-modelos-e-metricas.md) para ilus
 
 **Mostre:** os próximos passos. Marque “acesso solicitado” ao lado de PA Real 2019 e “teste externo reservado” ao lado de PA 2021.
 
-> Até aqui concluímos a preparação e a análise descritiva. O próximo passo é fechar a divisão das condições, testar o carregamento na máquina de treino e obter a primeira medida de erro com STFT e ResNet50. Queremos definir agora qual teste traduz melhor o objetivo do projeto: uma combinação inédita ou um nível acústico inteiro que o modelo nunca viu?
+> Até aqui concluímos a preparação e a análise descritiva. Já conferimos três divisões piloto nos CSVs. Agora queremos validar o desenho com o orientador, testar a leitura na máquina de treino e medir o primeiro erro com STFT e ResNet50. Queremos definir agora qual teste traduz melhor o objetivo do projeto: uma combinação inédita ou um nível acústico inteiro que o modelo nunca viu?
 
 **Para sair da reunião com uma decisão:** registrar quais dados serão excluídos de cada rodada, qual será o critério de seleção em desenvolvimento e quando a avaliação externa será aberta. [Exemplo de divisão](07-plano-experimental.md#como-separar-condições-antes-do-treino)
 

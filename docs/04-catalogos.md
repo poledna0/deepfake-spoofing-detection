@@ -66,6 +66,31 @@ O comando lê apenas os três CSVs de 2019. Se os arquivos estiverem em outra pa
 
 Com o conjunto usado no projeto, o terminal mostra 54.000, 29.700 e 134.730 gravações nas partições de 2019. Abra `preparacao_dados/saida/condicoes_2019.csv` e confira se as duas colunas de classe têm contagens positivas em cada linha. Se uma classe estiver ausente, não será possível calcular um EER isolado para aquele grupo. Nesta análise, todas as 81 linhas contêm gravações das duas classes.
 
+## P1: separar as condições de treino e teste
+
+O primeiro piloto do orientador compara o mesmo classificador em duas situações: uma combinação acústica presente no treino e outra reservada. Usamos a [divisão por grupos do plano](07-plano-experimental.md#como-separar-condições-antes-do-treino). Esta é uma proposta de divisão do projeto dentro das partições de 2019. Os CSVs oficiais de entrada ficam intactos.
+
+Com os três CSVs de 2019 em `preparacao_dados/saida/`, rode na raiz do projeto:
+
+```bash
+python -m preparacao_dados.dividir_condicoes --grupo 0
+```
+
+O [script](../preparacao_dados/dividir_condicoes.py) confere os IDs, os locutores, as duas classes e os 27 códigos em cada partição. Ele interrompe a geração em caso de sobreposição de IDs ou locutores entre partições. Depois, exclui o grupo reservado do treino e da validação e divide o teste oficial em dois CSVs. Os caminhos dos NPZs são preservados.
+
+| Arquivo em `preparacao_dados/saida/p1/grupo_0/` | Genuínos | Replays | Uso |
+| --- | ---: | ---: | --- |
+| `train_2019.csv` | 3.600 | 32.400 | Ajustar pesos nas 18 combinações permitidas. |
+| `dev_2019.csv` | 3.600 | 16.200 | Selecionar configurações nas mesmas 18 combinações. |
+| `eval_2019_vistas.csv` | 12.060 | 77.760 | Medir EER nas combinações conhecidas depois de fixar o modelo. |
+| `eval_2019_ineditas.csv` | 6.030 | 38.880 | Medir EER nas nove combinações reservadas com os mesmos pesos. |
+
+**Exemplo com `aaa`.** Na rodada 0, o modelo não recebe as linhas `aaa` de treino nem de desenvolvimento. As 4.990 tentativas `aaa` da avaliação ficam no arquivo de inéditas. Já `aab` aparece no treino e no desenvolvimento. As suas 4.990 tentativas de avaliação vão para o arquivo de vistas.
+
+Repita com `--grupo 1` e `--grupo 2` para gerar as outras rodadas. Use `--config` se os CSVs originais estiverem em outra pasta. Em cada rodada, comece o treino a partir da mesma inicialização de referência, sem reaproveitar pesos aprendidos em outra rodada. Juntar os CSVs de treino das três rodadas reintroduziria as condições reservadas.
+
+O PA 2021 fica fora deste comando. Cada grupo testa **combinações de categorias**. A [reserva de um nível inteiro de dificuldade](07-plano-experimental.md) será outra experiência.
+
 ## Por que usar os protocolos?
 
 O protocolo CM (countermeasure) informa quais gravações entram na detecção de ataques e seus rótulos. O nome do FLAC identifica a gravação. `bonafide` significa fala genuína e recebe classe `0`; `spoof` significa ataque e recebe classe `1`. A voz reproduzida em um alto-falante pode originalmente pertencer a uma pessoa real, porém o replay é um ataque.

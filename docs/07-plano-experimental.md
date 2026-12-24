@@ -27,7 +27,8 @@
 - [x] Gerar os sete tipos para todas as quatro partições disponíveis no servidor (8.289.162 representações, sem falhas na geração).
 - [x] Executar os catálogos no servidor e conferir correspondência com os protocolos, existência dos sete espectrogramas de cada registro CM e integridade de uma amostra de matrizes por partição. Veja o [guia dos catálogos](04-catalogos.md).
 - [x] Compactar os espectrogramas e os catálogos para transferência.
-- [ ] Definir, com os catálogos de 2019, quais condições acústicas serão vistas no treino e quais ficarão reservadas para teste.
+- [x] Gerar e conferir três rodadas piloto de reserva de combinações acústicas em 2019.
+- [ ] Confirmar com o orientador o protocolo definitivo de reserva de salas, combinações acústicas e níveis de dificuldade.
 - [ ] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
 - [ ] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
 
@@ -155,7 +156,7 @@ Usar **EER** como medida principal, **min t-DCF** quando houver escores ASV ou c
 
 ## Como separar condições antes do treino
 
-Este é um **exemplo de protocolo para discutir com o orientador**. Os catálogos atuais preservam as divisões oficiais completas. As listas filtradas ainda precisam ser produzidas e conferidas.
+Este é um **exemplo de protocolo para discutir com o orientador**. Os catálogos atuais preservam as divisões oficiais completas. As [três rodadas piloto](04-catalogos.md#p1-separar-as-condições-de-treino-e-teste) já foram geradas e conferidas nos CSVs locais. Cada rodada preserva as duas classes em cada grupo. O protocolo definitivo de salas e dificuldade segue para discussão.
 
 ### Duas avaliações para duas perguntas
 
@@ -172,7 +173,7 @@ Se reservarmos o grupo 0, os códigos serão `aaa`, `abc`, `acb`, `bac`, `bbb`, 
 | Teste em combinações vistas | 18 | 89.820 | Medir o erro em novos locutores com códigos conhecidos. |
 | Teste em combinações reservadas | 9 | 44.910 | Medir o erro em novos locutores com códigos excluídos. |
 
-As contagens vêm da multiplicação das quantidades por condição. As 9.900 linhas restantes do desenvolvimento ficam fora dessa rodada. Repetindo o procedimento com os grupos 1 e 2 como reservas, cada combinação será inédita uma vez. Fixe as três rodadas e as regras de seleção **antes** de consultar os resultados. O mesmo código acústico de treino e teste expressa uma categoria comum. Os áudios desses conjuntos continuam separados.
+As contagens previstas foram confirmadas nas três rodadas com os CSVs locais. As 9.900 linhas restantes do desenvolvimento ficam fora dessa rodada. Repetindo o procedimento com os grupos 1 e 2 como reservas, cada combinação será inédita uma vez. Fixe as três rodadas e as regras de seleção **antes** de consultar os resultados. O mesmo código acústico de treino e teste expressa uma categoria comum. Os áudios desses conjuntos continuam separados.
 
 **Por que esse desenho é útil?** Os três tamanhos, os três níveis de reverberação e as três distâncias continuam presentes no treino. A pergunta é se uma combinação nova desses valores prejudica o detector. Testar um nível inteiro de reverberação ausente no treino exigiria outra divisão. Para estimar a influência dos tipos de ataque, compare as contagens AA–CC em cada grupo e declare quais fatores ficaram desbalanceados. Um teste com 18 códigos de treino também tem menos dados que o treino com 27. Inclua um controle de 36.000 exemplos distribuídos pelos 27 códigos, mantendo a proporção de classes, para investigar o efeito do volume.
 
