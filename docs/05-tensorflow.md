@@ -100,7 +100,7 @@ Crie o ambiente com `python -m venv .venv` se necessário. Instale as dependênc
 
 O teste lê um lote usando `tf.data.Dataset`. Cada NPZ contém uma matriz de 224 × 224. Nós invertemos o eixo de frequências para corresponder à orientação da imagem de exemplo e replicamos o canal em três canais, chegando a `(8, 224, 224, 3)` para um lote completo. O valor continua no intervalo 0–255 em `float32`; o pré-processamento específico da arquitetura será aplicado no modelo. Para treino, a ordem dos registros é embaralhada com semente configurável. Para validação e teste, a ordem do CSV é preservada.
 
-O carregamento ocorre conforme os lotes são consumidos, evitando carregar todas as representações em RAM. Este teste ainda não treina um classificador. Na próxima etapa, a ResNet50 receberá o STFT e poderá aprender a distinguir as duas classes. A mesma interface permitirá comparar os demais espectrogramas.
+O carregamento ocorre conforme os lotes são consumidos. O comando acima termina no primeiro lote. Para treinar o classificador, siga o [guia da P1 com STFT e ResNet50](10-treino-p1.md).
 
 ## Executar o teste com uma cópia de configuração
 
@@ -131,7 +131,7 @@ O primeiro eixo é o número de gravações. Os dois seguintes são altura e lar
 
 ### Por que o programa lê em lotes?
 
-`registros` percorre as linhas do CSV e monta os caminhos. `shuffle` mistura até 4.096 registros por vez no treino. `map` chama o leitor NumPy, `batch` agrupa as imagens e `prefetch` pode preparar dados enquanto a rede processa o lote anterior. O programa de teste para após o primeiro lote. Para mapear os escores às gravações na avaliação, guarde os IDs na mesma ordem e confira a contagem final. [Guia de entrada com tf.data](https://www.tensorflow.org/guide/data)
+O carregador avulso percorre o CSV e embaralha até 4.096 caminhos por vez no treino. O treinador da P1 já tem os registros validados em memória e embaralha a lista completa a cada época antes de abrir os arquivos. `map` chama o leitor NumPy em paralelo, `batch` agrupa as imagens e `prefetch` prepara dados enquanto a rede processa o lote anterior. No desenvolvimento, a ordem fica fixa para associar cada escore ao ID correto. [Guia de entrada com tf.data](https://www.tensorflow.org/guide/data)
 
 ### Como decidir se o teste passou
 
@@ -149,6 +149,6 @@ Após [gerar os CSVs filtrados](04-catalogos.md#p1-separar-as-condições-de-tre
 .venv/bin/python -m preparacao_dados.carregamento --config preparacao_dados/saida/gpu-grupo-0.txt --particao dev_2019 --tipo stft --lote 8
 ```
 
-Sem esse ajuste, a configuração original lê o treino completo. Para o teste final, vamos passar os dois CSVs de avaliação separadamente à função `criar_dataset` com `treino=False`. A interface de linha de comando atual aceita apenas os nomes das quatro partições originais.
+O ajuste em `gpu-grupo-0.txt` vale para o carregador avulso. **Para treinar, use o `gpu.txt` original com `saida = .`**. O [programa de treino](10-treino-p1.md) acrescenta sozinho a pasta da rodada indicada por `--grupo`.
 
 [Voltar ao índice](README.md) · [Próximo capítulo: modelos e métricas](06-modelos-e-metricas.md)

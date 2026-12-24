@@ -1,0 +1,111 @@
+# 10 · Primeiro treino da P1 com STFT e ResNet50
+
+[Índice](README.md) · [Plano experimental](07-plano-experimental.md) · [Código do treino](../experimentos/treinar_p1.py)
+
+**Pergunta deste piloto.** Quando apresentamos uma gravação de outra pessoa, em uma combinação acústica usada no treino, a rede consegue distinguir a voz genuína de uma reprodução? Essa primeira medida servirá de referência para investigar o que acontece quando mudamos também a acústica.
+
+## O que entra na rede
+
+Imagine uma linha do CSV. O programa usa `stft` para abrir uma matriz e `classe` para conferir a resposta durante o aprendizado. O ID permite descobrir depois qual gravação produziu cada escore. Locutor, condição acústica e tipo de ataque entram nas conferências e nos relatórios. A rede recebe somente a imagem.
+
+| Grupo 0 do PA 2019 | Genuínos | Replays | Uso |
+| --- | ---: | ---: | --- |
+| `train_2019.csv` filtrado | 3.600 | 32.400 | Atualizar os pesos |
+| `dev_2019.csv` filtrado | 3.600 | 16.200 | Escolher a época com menor EER |
+| `eval_2019_vistas.csv` | 12.060 | 77.760 | Medir depois o erro nas 18 condições conhecidas |
+| `eval_2019_ineditas.csv` | 6.030 | 38.880 | Medir depois o erro nas nove condições reservadas |
+
+O [treinador](../experimentos/treinar_p1.py) abre apenas as duas primeiras listas da rodada. Os grupos 0, 1 e 2 são alternativas de divisão. Comece pelo 0. Avaliar a transferência para PA 2021 e para a extensão PA Real 2019, cujo acesso foi solicitado, fica para depois das decisões experimentais. [Como geramos as listas](04-catalogos.md#p1-separar-as-condições-de-treino-e-teste)
+
+## Rodar na máquina com GPU
+
+### 1. Preparar os arquivos
+
+Execute os comandos na raiz do repositório no Linux. Transfira `catalogos.tar.gz`, `stft.tar.gz` e `SHA256SUMS`. Siga o [guia de extração e configuração](05-tensorflow.md) para conferir os pacotes. Esta etapa usa os NPZs STFT de train e dev. O gerador da divisão também precisa do CSV de eval de 2019 para conferir a separação.
+
+Em `preparacao_dados/saida/gpu.txt`, use a raiz que contém a pasta `stft` e a pasta dos catálogos originais. Com os arquivos extraídos na raiz do repositório, basta esta seção para os comandos abaixo.
+
+```ini
+[geral]
+espectrogramas = ../../pibic-espectrogramas
+saida = .
+formato = npz
+tamanho = 224 224
+```
+
+Os caminhos relativos partem da pasta do `gpu.txt`. Se os NPZs estiverem em outro volume, coloque o caminho absoluto em `espectrogramas`. O treinador acrescenta `p1/grupo_0` à pasta de catálogos automaticamente.
+
+### 2. Preparar o Python e validar a divisão
+
+Exemplo para um ambiente virtual Linux com GPU NVIDIA. A instalação com o extra `and-cuda` instala as bibliotecas de usuário do TensorFlow. Confira a detecção da GPU dentro do ambiente que executará o treino. [Instalação oficial do TensorFlow](https://www.tensorflow.org/install/pip)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r preparacao_dados/requirements-tensorflow.txt 'tensorflow[and-cuda]>=2.16,<2.22'
+python -c "import tensorflow as tf; print(tf.__version__, tf.config.list_physical_devices('GPU'))"
+python -m preparacao_dados.dividir_condicoes --config preparacao_dados/saida/gpu.txt --grupo 0
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --conferir
+```
+
+O último comando confere os CSVs mesmo em uma máquina sem os espectrogramas. Verifica os 18 códigos esperados, as contagens por classe em cada código, os rótulos, a correspondência entre ID e caminho e a separação de gravações e locutores. A saída esperada é **36.000** para train e **19.800** para dev. Se o grupo já foi gerado, pode pular o comando `dividir_condicoes`.
+
+### 3. Testar com 32 arquivos reais
+
+```bash
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --teste-rapido --exigir-gpu --lote 8
+```
+
+Na primeira execução, o Keras baixa os pesos ImageNet da ResNet50. O teste sorteia oito exemplos de cada classe por partição e executa uma época por fase. Confira se aparecem as fases `cabeca` e `ajuste` e se o programa salva `melhor.keras`. As métricas dessa amostra servem apenas para conferir o funcionamento. A conferência de tipo, chave e dimensões acontece ao abrir cada NPZ. Um arquivo ausente ou incompatível interrompe a execução.
+
+Se faltar memória de GPU, repita com `--lote 4` ou `--lote 2` e registre o valor para as comparações. A opção `--exigir-gpu` interrompe o programa se o TensorFlow detectar somente CPU.
+
+### 4. Rodar o piloto completo
+
+```bash
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --lote 8 --semente 42
+```
+
+Cada época percorre 4.500 lotes de treino e 2.475 de desenvolvimento com lote 8. Cronometre uma época completa de cada fase para estimar a duração na sua máquina. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
+
+## O que o programa aprende
+
+1. **Preparar a STFT.** Cada matriz de 224 × 224 tem um canal. O leitor coloca as frequências altas no topo e repete o canal três vezes. A entrada do modelo continua em 0–255. Dentro dele, o pré-processamento da ResNet aplica a transformação esperada pelos pesos ImageNet. [Documentação da ResNet](https://keras.io/api/applications/resnet/)
+2. **Treinar a saída.** A ResNet50 começa congelada. Ela resume o mapa em 2.048 valores. Durante o treino, o dropout desativa aleatoriamente 30% dessas entradas. Uma camada aprende a dar um escore alto para replay. Usamos Adam com taxa 0,001 por até cinco épocas.
+3. **Compensar o desequilíbrio.** Para cada classe, usamos o peso `total / (2 × quantidade da classe)`. Uma gravação genuína recebe cerca de 5,56 e um replay recebe 0,56. Assim as duas classes têm o mesmo peso total na perda de treino. A validação mantém a distribuição original.
+4. **Ajustar a parte final.** Reabrimos a melhor época da primeira fase e liberamos o estágio `conv5`. As camadas de normalização por lote ficam congeladas. Adam usa taxa 0,00001 por até dez épocas. A ideia é adaptar filtros mais próximos da saída sem alterar de uma vez toda a rede pré-treinada. [Transferência no Keras](https://keras.io/guides/transfer_learning/)
+5. **Escolher uma época.** Ao fim de cada época, calculamos os escores de todo o desenvolvimento na ordem do CSV. O menor EER agregado entre as duas fases vence. Em caso de empate, fica a primeira época que atingiu o valor. Três épocas consecutivas sem melhora encerram a fase. Se o ajuste piorar o resultado, o arquivo continua com o melhor modelo da primeira fase.
+
+Os parâmetros são uma configuração piloto. Para alterar a duração, use `--epocas-cabeca`, `--epocas-ajuste` e `--paciencia`. Com `--epocas-ajuste 0`, só a camada de classificação aprende. A semente controla os sorteios, a inicialização e o embaralhamento. Variações de hardware e bibliotecas podem alterar a execução.
+
+## Como ler o resultado
+
+O programa cria uma pasta nova em `experimentos/saida/grupo_0/`. Os nomes começam com `teste_` ou `treino_` e incluem data e hora. Também é possível definir um diretório novo com `--saida`. Uma pasta já existente impede sobrescrita.
+
+| Arquivo | O que procurar |
+| --- | --- |
+| `config.json` | Semente, pesos das classes, versões, dispositivos, taxas, tamanho do lote e SHA-256 dos CSVs de origem. Anote também o commit com `git rev-parse HEAD`. |
+| `historico.csv` | Fase, época, perda ponderada de treino, EER e AUC de desenvolvimento. A época recomeça em 1 na segunda fase. |
+| `melhor.keras` | Rede completa da melhor época, incluindo o pré-processamento da ResNet. Para recarregar, use `tf.keras.models.load_model(caminho, compile=False)` com os tensores produzidos pelo carregador. |
+| `melhor.json` | Fase e época escolhidas, EER agregado, AUC e, no treino completo, média e desvio padrão populacional dos EERs por condição. |
+| `escores_dev.csv` | Uma linha por ID com locutor, condição, ataque, rótulo e os dois sentidos do escore da melhor época. |
+| `condicoes_dev.csv` | No treino completo, EER e AUC por condição com as duas contagens de classe. Procure as condições de maior erro. |
+
+**Exemplo inventado.** Se `eer` vale `0.08` no JSON, leia 8%. Se o pior código tem `0.17`, naquela condição o erro chegou a 17%. O desenvolvimento reúne condições que participaram do treino. Ainda precisamos medir separadamente o desempenho nas nove combinações reservadas para responder à pergunta de generalização.
+
+### Sentido dos escores e cálculo do erro
+
+A saída da rede é um número real antes da sigmoide. Quanto maior `logit_spoof`, maior a evidência de replay. Calculamos a curva ROC com replay como classe positiva. A AUC resume a ordenação dos exemplos. O EER de desenvolvimento interpola o cruzamento entre a taxa de genuínos rejeitados e a taxa de replays aceitos. Escores empatados entram juntos na curva. [Implementação das métricas](../experimentos/metricas.py)
+
+Para a convenção de escore alto a favor de uma gravação genuína, gravamos também `escore_cm = -logit_spoof`. Essa coluna permite preparar os escores para as ferramentas do desafio. A avaliação final deve registrar o procedimento oficial de cálculo, inclusive como ele trata o ponto mais próximo do cruzamento. O min t-DCF depende também dos dados do reconhecimento de locutor. [Implementação do ASVspoof](https://github.com/asvspoof-challenge/2021/blob/main/eval-package/eval_metrics.py)
+
+## Conferir a implementação sem transferir os NPZs
+
+```bash
+python -m unittest experimentos.test_metricas -v
+python -m experimentos.testar_fluxo
+```
+
+O primeiro comando testa separação perfeita, ordem invertida, empates, interpolação, dados incompletos e resumo por condição. O segundo usa os CSVs locais do grupo 0, pesos ImageNet e 32 matrizes sintéticas temporárias. Ele treina as duas fases, recarrega o modelo salvo, confere a ordem dos IDs, reproduz os escores e verifica a seleção pelo menor EER. Os arquivos temporários são removidos ao terminar. Esse teste verifica a implementação em uma máquina sem o pacote STFT. A qualidade do detector será medida com os dados reais.
+
+[Voltar ao índice](README.md) · [Entender EER e AUC](06-modelos-e-metricas.md) · [Próximas comparações](07-plano-experimental.md)

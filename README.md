@@ -3,7 +3,7 @@ Repository for two distinct research projects on latent representations for deep
 
 ## ASVspoof PA · detecção de replay
 
-Investigamos se modelos especializados em diferentes condições acústicas reconhecem ataques de replay em ambientes desconhecidos. Já geramos os sete mapas por áudio e analisamos os protocolos de 2019. O primeiro treinamento ainda está em preparação.
+Investigamos se modelos especializados em diferentes condições acústicas reconhecem ataques de replay em ambientes desconhecidos. Já geramos os sete mapas por áudio e analisamos os protocolos de 2019. O [primeiro treino da P1 com STFT e ResNet50](docs/10-treino-p1.md) está implementado. A medição com os dados completos aguarda a transferência para a máquina de treino.
 
 **[Abrir a documentação completa](docs/README.md)**
 

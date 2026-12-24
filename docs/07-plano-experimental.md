@@ -15,9 +15,9 @@
 
 **Regra para todas as etapas:** só os dados simulados de 2019 podem orientar treino e escolhas. Avaliar todos os sistemas predeterminados no PA 2021 depois de fechar P1 a P4. O resultado externo mede transferência. Se a melhor arquitetura em 2019 perder a liderança em 2021, registraremos essa mudança de ordem sem refazer a seleção.
 
-## Etapa atual — preparação dos dados
+## Etapa atual — primeiro treino piloto da P1
 
-**Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. O roteiro de treino ainda depende da escolha das condições reservadas e da validação do carregador na máquina de treino. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
+**Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. A primeira rodada usa o grupo 0 como reserva piloto. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
 
 - [x] Implementar sete representações e publicar o conversor na `main`.
 - [x] Enviar a solicitação de acesso à extensão PA Real 2019.
@@ -28,9 +28,11 @@
 - [x] Executar os catálogos no servidor e conferir correspondência com os protocolos, existência dos sete espectrogramas de cada registro CM e integridade de uma amostra de matrizes por partição. Veja o [guia dos catálogos](04-catalogos.md).
 - [x] Compactar os espectrogramas e os catálogos para transferência.
 - [x] Gerar e conferir três rodadas piloto de reserva de combinações acústicas em 2019.
+- [x] Implementar o [treino individual com STFT e ResNet50](10-treino-p1.md) e verificar as duas fases em CPU com matrizes sintéticas.
 - [ ] Confirmar com o orientador o protocolo definitivo de reserva de salas, combinações acústicas e níveis de dificuldade.
 - [ ] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
 - [ ] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
+- [ ] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
 
 Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. O passo de transferência em aberto refere-se à máquina de treino.
 
