@@ -14,6 +14,19 @@
 | Comparar os sete mapas | Os respectivos tipos, sempre com os mesmos IDs. |
 | Testar forma de onda e Log-Mel | Além do CSV e dos NPZs de Log-Mel, será preciso disponibilizar os FLACs originais. |
 
+### O que levar para a comparação híbrida
+
+O pacote `catalogos.tar.gz` guarda caminhos para os originais. Os pacotes dos sete mapas guardam matrizes. Para a proposta de [forma de onda e Log-Mel com autoatenção](06-modelos-e-metricas.md#representação-híbrida), vamos precisar também dos **FLACs originais** ou de um volume que permita às duas máquinas lerem esses arquivos. Comece com treino e desenvolvimento de 2019. A base de 2021 seguirá reservada. Podemos seguir com a referência STFT antes de movimentar os áudios.
+
+**Exemplo de pareamento para implementação futura.** Para `PA_T_0000001`, escolha a linha desse ID em `train_2019.csv`. Resolva `flac` a partir da pasta indicada pela chave `flac` da seção `[train_2019]` e `logmel` a partir da raiz `espectrogramas`. Confira se ambos os nomes têm o mesmo ID. O [carregador atual](../preparacao_dados/carregamento.py) lê um mapa por vez. Para ler os dois ramos, ainda vamos implementar os passos abaixo.
+
+1. Decodificar o FLAC e padronizar o sinal em mono a 16 kHz. Se escolher o intervalo de 0,5 s até 2,5 s de uma gravação suficientemente longa, as amostras correspondentes serão `onda[8000:40000]`. O fim é exclusivo.
+2. Aplicar qualquer aumento comum **uma única vez** ao trecho escolhido. Decidir se o treino usará a duração integral ou um recorte. Na validação e no teste a regra deve ser determinística.
+3. Para recortes, calcular o Log-Mel diretamente desse trecho com parâmetros fixados. O mapa atual de 224 colunas representa o arquivo inteiro normalizado pelo pico da gravação. Um recorte arbitrário dessas colunas não garante as mesmas bordas e referência de potência do trecho decodificado.
+4. Entregar o par `(onda, logmel)` com um único rótulo e guardar o ID. Ao combinar durações variáveis, marcar as posições preenchidas artificialmente para que não recebam atenção. No teste de alinhamento, conferir se um evento da onda aparece na mesma região de tempo no mapa antes da fusão.
+
+Se uma variante utilizar Log-Mel recalculado a partir de trechos, o controle H2 também precisa usar exatamente esse Log-Mel. Assim evitamos confundir o efeito da representação híbrida com uma mudança na geração da entrada.
+
 ### Transferir e verificar no Linux
 
 Os pacotes de transferência foram organizados por tipo. A pasta de origem usada foi `~/raid/pibic-espectrogramas/transferencia/`. Na máquina de destino, os comandos abaixo supõem que os pacotes já foram copiados para uma pasta nova `transferencia/` na raiz do projeto. Confira a disponibilidade de espaço e de inodes (entradas disponíveis para arquivos) antes de extrair milhões de matrizes.

@@ -10,6 +10,8 @@ PA vem de *Physical Access*, ou acesso físico. Imagine alguém dizendo «bom di
 
 No projeto, você vai encontrar três nomes de base. `2019-pa` é o PA simulado de 2019, que fornece treino e desenvolvimento para o protocolo original. `2019-pa-real` é a extensão de 2019 com gravações e replays feitos em três laboratórios. `2021-pa` é a base de avaliação de 2021, que inclui gravações em salas reais. As tabelas oficiais, chamadas de **protocolos** ou **chaves**, dizem qual é o rótulo de cada áudio. É por isso que as imagens guardam o mesmo nome do FLAC. [PA Real 2019](https://www.asvspoof.org/index2019.html) · [Pacote de avaliação de 2021](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
+**Situação das bases.** O PA 2019 simulado e o PA 2021 já têm catálogos. A solicitação de acesso ao PA Real 2019 já foi enviada. Enquanto aguardamos a liberação, podemos definir as divisões de 2019 e implementar a primeira rede.
+
 ### O que o sistema precisa decidir?
 
 Pense em duas perguntas feitas a uma fechadura por voz. O verificador automático de locutor (**ASV**) pergunta se a voz combina com a identidade declarada. A contramedida (**CM**) pergunta se a gravação apresenta sinais de ataque. Uma reprodução da voz do dono pode soar parecida o suficiente para passar pela primeira verificação. Aqui estudamos a segunda decisão. A tarefa é detecção de replay, mesmo quando a fala reproduzida foi gravada de uma pessoa de verdade.

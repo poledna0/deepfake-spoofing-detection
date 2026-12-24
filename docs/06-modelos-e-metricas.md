@@ -38,6 +38,53 @@ Essas redes esperam pré-processamentos próprios. Para a ResNet50 do Keras, use
 
 Na proposta multiview, a concatenação coloca os vetores dos dois ramos lado a lado. Na variante com autoatenção, cada trecho pode consultar outros trechos da sequência para formar sua representação. Isso pode relacionar uma mudança breve a um padrão mais longo. Para demonstrar um ganho, temos de comparar com a mesma dupla de ramos sem atenção. A resolução fixa dos mapas exige cuidado ao alinhar o tempo com o FLAC. [Huang e Pun](https://arxiv.org/pdf/2401.05614)
 
+## Representação híbrida
+
+**A ideia do projeto.** Vamos testar se observar o mesmo trecho de duas formas melhora a detecção de replay. Forma de onda, ou *waveform*, é a sequência de amplitudes do áudio. FLAC é o formato de armazenamento. A rede recebe os números decodificados. Log-Mel resume a potência em bandas de frequência e aplica uma escala logarítmica.
+
+Por que usar os dois se o Log-Mel vem da própria onda? Pense no que acontece quando juntamos frequências em 40 bandas. Dois sinais podem distribuir a energia de forma diferente dentro de uma banda e acabar com médias parecidas. A representação por potência também descarta a fase. Uma rede que lê as amostras pode explorar essas diferenças. Já o Log-Mel entrega o padrão de energia organizado desde o início. **A hipótese é que essas duas formas de apresentar o sinal favoreçam aprendizados diferentes.** A combinação também pode ser redundante ou aumentar o sobreajuste. É por isso que vamos medir o efeito de cada ramo separadamente.
+
+### Da gravação à decisão
+
+```mermaid
+flowchart TD
+    A[Uma gravação identificada pelo CSV] --> B[Decodificar o FLAC e escolher o trecho]
+    B --> C[Rede 1D sobre a forma de onda]
+    B --> D[Calcular Log-Mel desse mesmo trecho]
+    D --> E[Rede 2D sobre o Log-Mel]
+    C --> F[Alinhar no tempo e concatenar características]
+    E --> F
+    F --> G[H3: resumo temporal]
+    F --> H[H4: autoatenção e resumo temporal]
+    G --> I[Classificador de H3]
+    H --> J[Classificador de H4]
+```
+
+**Leia o desenho como dois experimentos.** H3 e H4 são modelos alternativos. O par de ramos fornece a entrada de cada um. Se um ramo emitir o dobro de posições do outro, alinhe ambos pelos tempos em segundos antes de concatenar. Preserve a ordem com informação de posição ou trechos temporais contextualizados para que a atenção consiga distinguir o começo do fim. Os [quatro testes de P1](07-plano-experimental.md#experimentos-individuais) incluem também cada ramo sozinho.
+
+Imagine que a primeira rede resuma um trecho em 50 instantes, com 64 números por instante. A segunda gera 50 instantes com 128 números cada após o alinhamento. Juntando as colunas correspondentes, obtemos uma sequência de tamanho `50 × 192`. Cada uma das 50 posições conserva pistas dos dois ramos. Esses tamanhos são ilustrativos. Se tirássemos a média do tempo antes de juntar os ramos, perderíamos a posição de cada trecho.
+
+### Como explicar a autoatenção em uma reunião
+
+Imagine uma reprodução que apresente três pistas possíveis, em momentos separados:
+
+- **No início**, há uma alteração breve nas frequências mais altas.
+- **No meio**, uma transição no sinal acontece de forma diferente do esperado.
+- **No final**, parte do som persiste durante uma pausa.
+
+Na autoatenção (*self-attention*), cada posição cria uma consulta (*query*), uma chave (*key*) e um conteúdo (*value*). A consulta de uma posição é comparada com as chaves das demais. As similaridades passam por uma normalização e viram pesos. Com esses pesos, cada posição combina conteúdos da sequência. Isso permite que a representação do início incorpore informação do fim, mesmo que os dois estejam afastados no tempo.
+
+Em um exemplo de três posições, pesos `[0,2; 0,1; 0,7]` para a consulta do início indicam que a contribuição do final é a maior nessa operação. Mudar a consulta pode mudar os pesos. A rede aprende essas relações com a tarefa de classificação. As três pistas da história são exemplos para visualização, e os pesos sozinhos não demonstram que o modelo identificou uma reverberação. Para investigar a hipótese, compare H4 com H3 nos mesmos áudios. [Vaswani et al., seção 3.2](https://arxiv.org/abs/1706.03762)
+
+### O que muda do artigo para a nossa proposta?
+
+[Huang e Pun, figura 2 e seção III](https://arxiv.org/pdf/2401.05614) extraem características aprendidas do sinal e as concatenam com as características Mel antes da autoatenção. Vamos testar uma adaptação com dois ramos e alinhamento temporal explícito. Precisamos definir como manter essa correspondência ao recortar ou redimensionar o áudio. Esse modelo ainda está no planejamento.
+
+| Mecanismo | O que recebe peso? | Exemplo de pergunta |
+| --- | --- | --- |
+| Autoatenção de H4 | Posições da sequência de características do áudio | Que outros trechos ajudam a interpretar este trecho? |
+| Gate do MoE na P4 | Saídas de especialistas já treinados | Quais detectores parecem mais úteis para esta gravação? |
+
 ## Um exemplo para distinguir as três estratégias
 
 Considere três replays diferentes da mesma frase. Na **P2**, poderíamos treinar três ResNets em três grupos acústicos. Na **P3**, poderíamos manter os grupos e substituir duas ResNets por redes diferentes. Na **P4**, manteríamos esses três especialistas fixos e testaríamos se os pesos escolhidos pelo gate mudam entre as três reproduções. Esse exemplo ilustra o que varia entre as fases. Para medir o efeito, cada gravação precisa ser avaliada pelos modelos comparados.
@@ -75,6 +122,21 @@ Na primeira versão, vamos congelar os especialistas e deixar apenas o gate ajus
 Um gate pode aprender um atalho e escolher quase sempre o mesmo especialista. Para investigar essa **concentração**, podemos calcular o peso médio de cada especialista, contar quantas vezes cada um recebeu o maior peso e separar os resultados por condição. Uma média uniforme pode esconder escolhas muito concentradas por gravação. Examine também os pesos individuais.
 
 Se o gate precisar dos vetores de todos os especialistas, escolher Top-k depois de executar as redes reduz o número de escores combinados, mas o custo de calcular todos os vetores já foi pago.
+
+## Como comparar as fusões com o mesmo áudio
+
+Exemplo fictício com os escores de ataque 0,80, 0,30 e 0,60 do diagrama. Usando um limiar didático de 0,60 inclusivo, os votos são 1, 0 e 1.
+
+| Estratégia | Conta | Decisão neste exemplo |
+| --- | --- | --- |
+| Majority Voting | 2 de 3 votos em ataque | Replay |
+| Soft Voting | (0,80 + 0,30 + 0,60) / 3 = 0,567, aproximadamente | Genuíno |
+| Weighted Voting de votos binários | Com pesos de 0,60, 0,25 e 0,15, a soma dos votos em ataque é 0,75. | Replay pelo critério de maioria ponderada acima de 0,50. |
+| Fusão de escores com pesos | O cálculo anterior produziu 0,645. | Replay pelo limiar de 0,60. |
+
+Na **votação majoritária**, o resultado final é binário a um limiar fixo. Para EER e AUC, guardar a fração de votos em ataque, que oferece apenas quatro valores possíveis com três redes (0, 1/3, 2/3 e 1). Declarar os empates de escore e o procedimento de cálculo. A curva desse escore discreto corresponde a variar o corte na fração de votos. Reportar também os dois erros da decisão majoritária fixa. Para a votação ponderada, registrar se ponderamos votos binários ou saídas contínuas.
+
+Na P4, um gate estático pode repetir a fusão de escores ponderados da P3. Um gate dinâmico pode produzir a mesma conta para a primeira gravação e pesos diferentes para a seguinte. Se os escores das redes estiverem em escalas diferentes, definir uma calibração comum em 2019 antes de comparar as médias.
 
 ## Como medir os erros
 

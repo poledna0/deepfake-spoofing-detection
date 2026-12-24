@@ -42,6 +42,10 @@ Os parâmetros da tabela são os que implementamos. A coluna de evidência descr
 
 No estudo de Bekiryazıcı et al., uma rede chamada **VAE** aprende com exemplos de fala limpa e versões distorcidas dessa fala. Para um novo áudio, ela recebe o espectrograma gravado e estima como seria seu espectrograma limpo. A diferença entre o observado e o estimado vira outro mapa. Esse mapa é uma estimativa das marcas do canal e pode incluir erros da reconstrução. O classificador do artigo, alimentado por esse mapa, reportou **17,95% de EER no PA 2021**. No nosso MoE, um especialista poderia receber esse mapa e produzir um escore junto dos demais. [Bekiryazıcı et al.](https://doi.org/10.1109/ACCESS.2026.3708257)
 
+### Qual parte vamos testar por conta própria?
+
+Na figura 2 do [trabalho de Huang e Pun](https://arxiv.org/pdf/2401.05614), a rede extrai características do sinal, concatena essas características com a representação Mel e aplica autoatenção. A adaptação proposta para este projeto usa o mesmo trecho de onda e Log-Mel, alinhamento temporal e quatro comparações controladas. A referência sem atenção é necessária para atribuir um eventual ganho ao mecanismo de atenção. A decisão sobre seu uso nos especialistas será feita com 2019. [Como isso funcionaria em um áudio](06-modelos-e-metricas.md#representação-híbrida)
+
 ## Como transformar leitura em experimento
 
 | Observação da literatura | Experimento que podemos fazer | Limitação que precisa aparecer no slide |

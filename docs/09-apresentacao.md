@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Plano experimental](07-plano-experimental.md)
 
-**Se a reunião for hoje**, use os cinco primeiros slides para mostrar o trabalho que já está pronto. Use os dois últimos para discutir o desenho do experimento. Os textos entre aspas são sugestões de fala. Pratique primeiro com eles e depois tente explicar usando apenas os títulos e as figuras.
+**Para a reunião:** os slides 1 e 2 apresentam o problema, o slide 3 explica a ideia híbrida, os slides 4 e 5 mostram os dados já preparados e os dois últimos organizam as perguntas e os próximos passos. Pratique primeiro com as falas e depois tente explicar usando só os títulos e as figuras.
 
 ## Roteiro de cinco minutos
 
@@ -20,15 +20,15 @@
 
 > A sala e os aparelhos alteram a gravação. Um modelo pode aprender uma característica específica do ambiente em que treinou e falhar em outro local. Vamos estudar esse problema primeiro em condições controladas de 2019. Depois vamos medir a transferência para 2021, mantendo a avaliação externa separada das escolhas do modelo.
 
-Se perguntarem sobre PA Real 2019, explique que é uma extensão separada e que sua obtenção continua pendente. [Bases e protocolo](07-plano-experimental.md)
+Se perguntarem sobre o PA Real 2019, diga que já enviamos a solicitação e aguardamos a liberação da extensão. O PA 2019 usado nos catálogos atuais é o simulado. [Bases e protocolo](07-plano-experimental.md)
 
 ### Slide 3 · Como mostramos a mesma gravação à rede? (45 s)
 
-**Mostre:** [STFT](exemplos/PA_E_1000001_stft.png) e [Log-Mel](exemplos/PA_E_1000001_logmel.png) lado a lado, com o ID comum `PA_E_1000001`. Identifique o exemplo como replay. Desenhe setas de tempo e frequência fora das imagens, se ajudar na explicação.
+**Mostre:** o [Log-Mel do replay de exemplo](exemplos/PA_E_1000001_logmel.png) e o [desenho dos dois ramos](06-modelos-e-metricas.md#da-gravação-à-decisão). Aponte onde as duas entradas se juntam.
 
-> O tempo avança para a direita e os sons agudos ficam em cima. Na primeira figura calculamos a energia em frequências igualmente espaçadas. Na segunda, agrupamos essa energia em 40 bandas. Ambas descrevem a mesma tentativa de ataque. A comparação que planejamos vai testar que detalhes ajudam o detector a separar as duas classes.
+> Uma parte da rede vai receber as amostras do som. Outra vai observar o mesmo trecho pelo Log-Mel, que resume a energia em bandas. Imagine uma alteração nos agudos no começo e uma reverberação diferente no fim. A autoatenção permite relacionar esses momentos. Minha proposta é testar primeiro cada entrada sozinha, depois as duas juntas e, por último, acrescentar a atenção. Assim vamos medir se combinar as entradas ajuda e se a atenção traz um ganho adicional.
 
-Aponte a diferença na organização vertical. Esse exemplo ilustra como a entrada muda. Para demonstrar capacidade de detecção, teremos de calcular os erros em áudios rotulados das duas classes. [Galeria dos sete mapas](02-espectrogramas.md)
+**Se perguntarem pela inspiração:** o [artigo de Huang e Pun](https://arxiv.org/pdf/2401.05614) motivou a ideia. O orientador concordou em testá-la dentro de P1. Esse exemplo de pistas é hipotético. Ainda vamos implementar a rede e medir seu desempenho.
 
 ### Slide 4 · Por que há dois totais? (45 s)
 
@@ -54,19 +54,25 @@ A geração de 8,29 milhões de mapas descreve o trabalho de pré-processamento.
 
 ### Slide 6 · Como vamos descobrir se os especialistas ajudam? (55 s)
 
-**Mostre:** uma linha ligando modelo individual → especialistas da mesma arquitetura → arquiteturas diferentes → mistura adaptativa.
+**Mostre:** uma linha com quatro etapas. Modelo individual → grupo com a mesma arquitetura → grupo com arquiteturas diferentes → mistura adaptativa.
 
-> Primeiro mediremos o desempenho de uma rede individual. Depois treinaremos cópias da mesma arquitetura em condições diferentes e compararemos com cópias que variam apenas a inicialização. A terceira pergunta investiga se redes de arquiteturas diferentes cometem erros complementares. Na quarta, uma rede aprende quanto confiar em cada especialista para cada gravação. Vamos comparar esse método com a média simples dos mesmos especialistas.
+> A primeira pergunta é qual modelo resiste melhor à mudança de ambiente. Na segunda, vamos treinar redes da mesma arquitetura em condições diferentes, em grupos de 3, 5, 7 e 9. Vamos comparar a maioria dos votos com a média das probabilidades. Na terceira, trocaremos as arquiteturas para descobrir se elas se ajudam nos áudios difíceis. Na quarta, congelaremos os especialistas e treinaremos uma rede para escolher o peso de cada um a cada gravação. Se ela sempre escolher o mesmo especialista, precisamos entender por quê.
 
-Se precisar ilustrar o gate, use os [três escores fictícios](06-modelos-e-metricas.md). Avise que é uma conta para explicar o mecanismo. [Perguntas P1 a P4](07-plano-experimental.md)
+Use o [exemplo dos três escores fictícios](06-modelos-e-metricas.md) para ilustrar o gate. Explique como vamos controlar a quantidade de dados se perguntarem sobre o número de redes. [Perguntas P1 a P4](07-plano-experimental.md)
 
 ### Slide 7 · O que falta decidir? (40 s)
 
-**Mostre:** o desenho da reserva por condições e o primeiro modelo proposto.
+**Mostre:** os próximos passos. Marque “acesso solicitado” ao lado de PA Real 2019 e “teste externo reservado” ao lado de PA 2021.
 
 > Até aqui concluímos a preparação e a análise descritiva. O próximo passo é fechar a divisão das condições, testar o carregamento na máquina de treino e obter a primeira medida de erro com STFT e ResNet50. Queremos definir agora qual teste traduz melhor o objetivo do projeto: uma combinação inédita ou um nível acústico inteiro que o modelo nunca viu?
 
 **Para sair da reunião com uma decisão:** registrar quais dados serão excluídos de cada rodada, qual será o critério de seleção em desenvolvimento e quando a avaliação externa será aberta. [Exemplo de divisão](07-plano-experimental.md#como-separar-condições-antes-do-treino)
+
+### Três decisões para levar ao orientador
+
+1. Podemos testar combinações inéditas e categorias inteiras reservadas em rodadas separadas? Que metadado permite afirmar que uma sala é de fato inédita?
+2. Vamos usar a categoria de qualidade do dispositivo de replay para a primeira comparação de dificuldade ou o orientador tem outra classificação em mente?
+3. A reserva do PA Real 2019 como avaliação separada, quando o acesso for liberado, atende à proposta? Mantemos o PA 2021 exclusivo para a avaliação externa de todos os modelos já definidos.
 
 ## Perguntas para ensaiar sem consultar o texto
 
@@ -128,6 +134,36 @@ Foram conferidos os caminhos e tamanhos dos sete mapas de todos os registros CM.
 <summary>Já podemos dizer que o MoE melhorou a generalização?</summary>
 
 Ainda precisamos treinar os especialistas, implementar o gate e comparar os escores em dados reservados. O que podemos demonstrar agora é a preparação dos exemplos, as contagens acústicas e o motivo de reservar condições.
+</details>
+
+<details>
+<summary>A ideia de autoatenção é sua ou do artigo?</summary>
+
+O artigo de Huang e Pun motivou a representação híbrida. Minha proposta ao orientador foi investigar se essa complementaridade melhora a generalização no nosso protocolo. A contribuição que podemos testar envolve comparar os ramos isolados, a fusão simples e a atenção em condições reservadas e na transferência entre bases. O resultado só será conhecido depois da avaliação.
+</details>
+
+<details>
+<summary>Se forma de onda e Log-Mel vêm do mesmo áudio, por que usar os dois?</summary>
+
+As 40 bandas resumem a potência do sinal. Detalhes finos dentro da banda e informações de fase podem se perder. A forma de onda permite aprender filtros diretamente das amostras. O benefício depende daquilo que os dois ramos aprendem e precisa compensar o custo adicional.
+</details>
+
+<details>
+<summary>Como assegurar que estamos testando generalização cross-dataset?</summary>
+
+Vamos fechar as decisões de P1 a P4 com 2019. Em seguida, avaliaremos os modelos congelados no subconjunto oficial escolhido de 2021. O resultado de 2021 não poderá decidir qual especialista, peso, limiar ou hiperparâmetro vamos usar nas outras etapas.
+</details>
+
+<details>
+<summary>O que é expert collapse e como vocês vão detectá-lo?</summary>
+
+O gate pode concentrar quase toda a influência em uma única rede para qualquer entrada. Vamos medir os pesos médios, contar quantas vezes cada especialista recebe o maior peso e separar as contagens por ambiente. Vamos comparar o MoE também com esse especialista sozinho e com a média dos mesmos modelos.
+</details>
+
+<details>
+<summary>Como saber se o modelo aprendeu a dificuldade acústica?</summary>
+
+Precisamos definir o fator antes da avaliação. Podemos, por exemplo, reservar uma categoria de qualidade de reprodução de 2019 e estudar a mudança de erro. Depois, examinar os pesos do gate por condição. Uma relação estatística entre pesos e condições pode sugerir especialização, mas sozinha não demonstra o mecanismo aprendido.
 </details>
 
 ## Demonstração ao vivo sem GPU

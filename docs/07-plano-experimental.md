@@ -2,14 +2,26 @@
 
 [Índice](README.md) · [Roteiro de apresentação](09-apresentacao.md)
 
-O objetivo é descobrir se modelos especializados em ambientes acústicos diferentes conseguem detectar replay em condições desconhecidas. O estudo seguirá as quatro perguntas do orientador, com uma comparação adicional de representações complementares do áudio (multiview).
+**Objetivo do orientador.** Investigar se especialistas treinados em ambientes acústicos diferentes, combinados com arquiteturas variadas e uma fusão adaptativa, melhoram a detecção de replay em salas e níveis de dificuldade inéditos e na transferência do simulado para o real.
+
+**Contribuição proposta pelo aluno e aprovada para teste.** Dentro de P1, comparar a forma de onda com Log-Mel e testar se a autoatenção ajuda a relacionar as pistas das duas entradas. Se a ideia funcionar em desenvolvimento, o modelo híbrido poderá integrar os conjuntos de especialistas. As quatro perguntas valem mesmo que a entrada híbrida não traga ganhos.
+
+| Pergunta | O que queremos descobrir | Referência para a comparação |
+| --- | --- | --- |
+| P1 · modelo individual | Qual arquitetura resiste melhor à mudança de ambiente, dificuldade e base? | Uma rede individual avaliada nas mesmas condições. |
+| P2 · ensemble homogêneo | Especializar redes da mesma arquitetura por condição acústica ajuda? | Um conjunto do mesmo tamanho sem especialização acústica. |
+| P3 · ensemble heterogêneo | Variar também a arquitetura traz um ganho adicional? | O conjunto homogêneo da P2. |
+| P4 · mistura de especialistas | Aprender pesos por áudio melhora a fusão? | As votações e fusões fixas com os mesmos especialistas da P3. |
+
+**Regra para todas as etapas:** só os dados simulados de 2019 podem orientar treino e escolhas. Avaliar todos os sistemas predeterminados no PA 2021 depois de fechar P1 a P4. O resultado externo mede transferência. Se a melhor arquitetura em 2019 perder a liderança em 2021, registraremos essa mudança de ordem sem refazer a seleção.
 
 ## Etapa atual — preparação dos dados
 
 **Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. O roteiro de treino ainda depende da escolha das condições reservadas e da validação do carregador na máquina de treino. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
 
 - [x] Implementar sete representações e publicar o conversor na `main`.
-- [ ] Obter a extensão PA Real 2019 e conferir seus arquivos e protocolos separadamente.
+- [x] Enviar a solicitação de acesso à extensão PA Real 2019.
+- [ ] Aguardar a liberação do PA Real 2019, conferir os protocolos recebidos e preparar um catálogo separado.
 - [x] Criar os catálogos (CSV) com uma linha por registro CM, identificador, caminho do FLAC, rótulo, locutor, partição, condição acústica, informação de ataque quando disponível e caminhos dos espectrogramas.
 - [x] Conferir as classes por condição no PA 2019 e verificar os arquivos dos registros CM disponíveis.
 - [x] Gerar os sete tipos para todas as quatro partições disponíveis no servidor (8.289.162 representações, sem falhas na geração).
@@ -31,7 +43,7 @@ Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia 
 
 Durante a geração, o conversor percorreu **1.184.166 FLACs** e produziu **8.289.162 mapas**. A diferença de 22.626 gravações vem dos arquivos sem linha CM nas duas partições indicadas. Para reproduzir o cálculo com o catálogo, multiplique 1.161.540 registros por sete caminhos. O resultado é **8.130.780 mapas vinculados aos protocolos**. Cada áudio aparece em apenas uma linha do seu CSV.
 
-Os FLACs sem registro CM foram listados separadamente. Os modelos usarão os registros rotulados pelos protocolos oficiais. A base PA Real 2019 ainda está pendente.
+Os FLACs sem registro CM foram listados separadamente. Os modelos usarão os registros rotulados pelos protocolos oficiais. A solicitação de acesso ao **PA Real 2019** já foi enviada e aguarda liberação. Os totais acima abrangem apenas as quatro partições disponíveis.
 
 ### Distribuição por condição no PA 2019
 
@@ -53,50 +65,93 @@ O treino e a seleção de modelos usarão o PA 2019 simulado. O PA Real 2019 e o
 
 ## P1 — melhor modelo individual
 
-**Pergunta:** qual combinação de rede e representação tem menor erro em condições reservadas e quanto ela varia quando mudamos o treino?
+**Pergunta do orientador:** qual arquitetura apresenta a melhor capacidade de generalização entre ambientes acústicos, níveis de dificuldade e bases?
+
+### Experimentos individuais
+
+| Comparação | O que muda | O que precisa ficar igual |
+| --- | --- | --- |
+| Arquitetura | ResNet50, EfficientNetB0 e MobileNetV3Small | STFT, IDs, condições, orçamento de ajuste e métricas. |
+| Entrada | Cada um dos sete mapas, separadamente | Uma arquitetura de referência e as mesmas gravações. |
+| Quantidade de condições | Subconjuntos crescentes de códigos acústicos disponíveis | Número total de gravações, proporção das classes e condições de teste. |
+| Diversidade acústica | Grupos mais parecidos ou mais variados, com o mesmo número de códigos | Número de gravações, arquitetura, semente e regra de seleção. |
+| Quantidade de dados | Frações diferentes das gravações das mesmas condições | Códigos de treino, proporção de classes e teste. |
+| Transferência | Teste simulado de 2019 e teste externo de 2021 | Modelo congelado, sentido dos escores e convenção de métricas. |
+
+Treinar uma rede por configuração. Para cada subconjunto de treino, repetir com sementes predefinidas. Uma rede individual treinada em uma única condição também serve de referência para os especialistas da P2. Registrar o desempenho médio, a dispersão entre condições e entre sementes e as diferenças de EER em pontos percentuais. Uma rede pode ter baixo erro médio e falhar de forma acentuada em um grupo. Registrar o pior grupo e seu tamanho antes de falar em robustez.
 
 Começar com STFT e um modelo pré-treinado, por exemplo ResNet50 com pesos ImageNet. O modelo recebe uma imagem de espectrograma e aprende a detectar `bonafide` e `spoof`. Primeiro, congelamos a rede pré-treinada e treinamos sua camada de classificação. Depois, ajustamos parte da rede com uma taxa de aprendizado menor. Os pesos ImageNet são um ponto de partida para reconhecer padrões nas imagens. [Transfer learning no Keras](https://keras.io/guides/transfer_learning/)
 
 Quando o primeiro modelo funcionar, comparar ResNet50, EfficientNetB0 e MobileNetV3Small, usando a mesma representação de entrada, partições e critérios. Investigar também o desempenho das sete representações com uma arquitetura de referência. Salvar os escores por identificador. Comparar média, variação entre condições e entre sementes, e diferença de EER entre avaliações em condições vistas e inéditas, controlando quantidade de dados, quantidade de condições e diversidade acústica.
 
-### Multiview dentro da P1
+### P1 · representação híbrida com forma de onda e Log-Mel
 
-Testar a ideia aprovada pelo orientador em uma comparação própria, com o mesmo conjunto de gravações, usando quatro variantes.
+**Hipótese.** Um ramo que aprende diretamente das amostras pode reter variações temporais e espectrais que a média em bandas Mel e a quantização atenuam. O outro fornece uma organização explícita da energia por tempo e frequência. Vamos testar se a combinação melhora a generalização e se a autoatenção acrescenta algo à fusão simples.
 
-1. Forma de onda sozinha (amostras do FLAC decodificado, processadas por uma rede 1D).
-2. Log-Mel sozinho (rede 2D, inicialmente pré-treinada).
-3. Forma de onda e Log-Mel juntos, concatenando as representações internas dos dois ramos.
-4. Forma de onda e Log-Mel juntos, acrescentando autoatenção sobre uma sequência de representações temporais dos dois ramos.
+| Variante | Entrada | Decisão que o experimento permite tomar |
+| --- | --- | --- |
+| H1 | Forma de onda decodificada do FLAC, rede 1D | Quanto conseguimos detectar só com as amostras? |
+| H2 | Log-Mel, rede 2D | Quanto conseguimos detectar só com as bandas de energia? |
+| H3 | H1 e H2 concatenados por instante | A fusão simples melhora o resultado em relação a cada ramo isolado? |
+| H4 | A mesma sequência de H3 com autoatenção antes do resumo temporal | Relacionar trechos distantes acrescenta ganho à concatenação? |
 
-Os dois ramos recebem a mesma gravação e, quando houver recorte temporal, o mesmo trecho. A comparação entre as variantes 3 e 4 mede o ganho da autoatenção. A comparação com 1 e 2 mede o ganho das views complementares. O artigo que motivou a ideia reportou 9,67% de EER no PA 2021, com ajuste em `progress`. Nosso protocolo reserva 2021 para avaliação externa, conforme orientação. [Huang e Pun](https://arxiv.org/pdf/2401.05614)
+Os quatro testes usam os mesmos IDs e as mesmas partições. Em H3 e H4, os ramos recebem o mesmo intervalo em segundos. Em H4, vamos comparar também com uma cabeça sem atenção de tamanho semelhante, para verificar se o ganho pode vir da capacidade extra. Registrar memória, tempo por áudio, parâmetros treináveis e custo de cada variante. Os [detalhes da fusão e o exemplo de atenção](06-modelos-e-metricas.md#representação-híbrida) explicam a proposta.
 
-## P2 — ensemble homogêneo
+A proposta foi inspirada em [Huang e Pun, figura 2 e tabela VII](https://arxiv.org/pdf/2401.05614). O artigo usou `progress` de 2021 para ajuste. No projeto, todos os ajustes, inclusive a decisão sobre a entrada híbrida, usam 2019. A transferência dos espectrogramas precisa ser complementada com os [FLACs para H1, H3 e H4](05-tensorflow.md).
 
-**Pergunta:** Especializar redes iguais em condições diferentes reduz o erro em relação a repetir a mesma rede com sementes distintas?
+## P2 — ensemble homogêneo especializado por ambiente
 
-Treinar especialistas da arquitetura escolhida, cada qual em uma sala ou condição. Comparar conjuntos de 3, 5, 7 e 9 especialistas por votação majoritária, média de probabilidades e, opcionalmente, votação ponderada. Fazer experimentos com diversidade acústica e com a mesma condição variando a semente, bootstrap, subsampling e aumento de dados. Controlar o total de exemplos e a quantidade de modelos para medir o efeito da especialização.
+**Pergunta do orientador:** combinar especialistas da mesma arquitetura, treinados em ambientes acústicos diferentes, melhora a generalização?
 
-## P3 — ensemble heterogêneo
+Escolher a arquitetura pelo desenvolvimento da P1. Para cada tamanho **3, 5, 7 e 9**, treinar um especialista por condição distinta em uma rodada e construir controles de igual tamanho. Incluir as duas classes em cada especialista. Conferir se os tipos de ataque têm representação suficiente.
 
-**Pergunta:** Quando as condições de treino são controladas, combinar arquiteturas diferentes traz um ganho adicional?
+| Grupo de comparação | Como construir | O que investiga |
+| --- | --- | --- |
+| Mesma condição | Uma condição de origem para todos, variando as sementes de inicialização e de embaralhamento. | Efeito de repetir o treino. |
+| Dados misturados | Distribuir os mesmos IDs da rodada especializada entre redes sem separá-los por condição, mantendo o tamanho de cada treino. | Ganho de separar os dados por condição. |
+| Especialistas acústicos | Uma condição por rede, com conjuntos de dificuldade e diversidade documentados. | Quando a especialização ajuda na média e nas piores condições. |
+| Diversidade de amostragem | Comparar, separadamente, bootstrap, subsampling e aumento de dados em um controle fixo. | Se outras maneiras de diversificar os modelos já explicam o ganho. |
 
-Repetir a comparação da P2 com diferentes arquiteturas. Fixar o número de especialistas e as condições usadas para medir a contribuição da diversidade arquitetural. Examinar onde os modelos erram juntos e onde um acerta o que outro erra. Os modelos desta etapa serão candidatos a especialistas da P4.
+**Bootstrap** sorteia com reposição: uma gravação pode aparecer várias vezes. **Subsampling** usa uma parcela dos dados sem reposição. **Aumento de dados** aplica uma transformação a um exemplo de treino. Salve a gravação de origem de cada versão. Se a transformação simular uma condição reservada, a separação acústica da rodada será comprometida.
 
-## P4 — MoE
+Comparar votação majoritária (*Majority Voting*), média das probabilidades (*Soft Voting*) e, opcionalmente, votação ponderada (*Weighted Voting*). Fixar os limiares e os pesos com desenvolvimento. Para a curva de erro da votação, guardar também a fração de votos em ataque, como detalhado no [capítulo de métricas](06-modelos-e-metricas.md).
 
-**Pergunta:** O áudio contém informação suficiente para escolher, a cada tentativa, os especialistas mais úteis?
+## P3 — ensemble heterogêneo especializado por ambiente
 
-Congelar os especialistas da P3 e aprender a fusão. Comparar média simples, pesos estáticos aprendidos no desenvolvimento, pesos dinâmicos calculados para cada áudio e, opcionalmente, seleção Top-k. Examinar a distribuição dos pesos do gate por condição acústica e se ele atribui quase todo o peso a um único especialista (expert collapse). O multiview entra como arquitetura candidata de especialista se apresentar ganhos na P1. CMR fica como teste adicional de representação, caso seja possível treinar um estimador de canal com dados apropriados.
+**Pergunta do orientador:** combinar arquiteturas diferentes com especializações acústicas distintas melhora o desempenho em relação aos ensembles homogêneos?
 
-### Como reconhecer uma melhora
+Repetir os tamanhos **3, 5, 7 e 9** e as mesmas fusões da P2. Em cada par de comparações, manter o especialista de cada condição com os mesmos IDs, aumentos e critérios. Variar a arquitetura. No caso de três redes, uma possibilidade é usar ResNet50, EfficientNetB0 e MobileNetV3Small. Com nove especialistas, podemos ter três instâncias de cada arquitetura em condições distintas. Variar a associação entre arquitetura e condição entre repetições evita atribuir à rede um efeito da sala que recebeu.
 
-Antes de cada comparação, escolha uma métrica principal e registre os grupos que entram nela. Para o primeiro teste de generalização, uma candidata é a média dos EERs nas condições reservadas. Vamos guardar também o EER agregado e o resultado nas condições vistas. Se uma combinação tiver melhor média e pior desempenho no pior grupo, apresente os dois fatos e explicite qual critério orientou a escolha.
+Para medir complementaridade, fixar o limiar de cada modelo em desenvolvimento e montar uma tabela por par de especialistas e por ambiente: ambos acertam, só A acerta, só B acerta ou ambos erram. Separar também os erros em ataques e em genuínos. Se A costuma errar onde B acerta, há margem para testar uma fusão. Conferir se essa margem se traduz em melhora medida nos mesmos IDs.
+
+## P4 — Mixture of Experts (MoE)
+
+**Pergunta do orientador:** escolher quanto confiar em cada especialista para cada gravação supera as fusões convencionais?
+
+Começar com os especialistas **congelados** da P3. Manter a configuração de cada conjunto de 3, 5, 7 ou 9 modelos. Aprender somente a regra de fusão e compará-la com as votações e médias da P3.
+
+| Regra | O que recebe | O que produz |
+| --- | --- | --- |
+| Média simples | Escores dos especialistas | O mesmo peso para cada um. |
+| Static Gating | Um vetor de pesos ajustado no desenvolvimento | Os mesmos pesos aprendidos para todos os áudios. Se for equivalente ao Weighted Voting da P3, reutilizar essa execução. |
+| Dynamic Soft Gating | Características extraídas de cada gravação pelos especialistas | Um vetor de pesos que soma 1 e pode mudar a cada áudio. |
+| Top-k Gating (opcional) | Pesos dinâmicos da gravação | Mantém os k maiores e renormaliza os pesos escolhidos. |
+
+A rede de seleção (*gating network*) recebe apenas informações extraídas do áudio disponíveis no momento da inferência. Usar os códigos de ambiente depois, para conferir se os pesos variam com a acústica. Verificar também se o gate só distingue classes, se um único especialista concentra os pesos em todos os grupos (*expert collapse*) e se o especialista mais escolhido tem erro baixo naquele grupo. Um mapa de calor dos pesos médios por condição ajuda a formular a explicação. A comparação com pesos fixos e o erro por condição testam se essa adaptação é útil.
+
+O modelo híbrido só entra como candidato a especialista se os testes da P1 o justificarem em desenvolvimento. A estimativa de resposta do canal (CMR) continua como possibilidade secundária, dependente de dados adequados para treinar o estimador.
+
+## Próximas decisões com o orientador
+
+- Confirmar se usamos as reservas de combinação, categoria acústica e tipo de ataque em rodadas separadas e quais metadados permitem identificar salas físicas.
+- Registrar a variante de referência da P1, a divisão da validação para aprender e escolher a fusão e o orçamento por conjunto. Os tamanhos de 3, 5, 7 e 9 especialistas fazem parte da orientação. As cotas numéricas abaixo são sugestões de implementação.
+- Confirmar o papel do PA Real 2019 assim que o protocolo dessa extensão estiver disponível. A solicitação enviada permite seguir com a preparação dos experimentos simulados enquanto aguardamos.
 
 ## Ambiente e avaliação
 
 Usar TensorFlow com Keras. As redes de imagem pré-treinadas têm suporte no Keras Applications, com o pré-processamento próprio de cada arquitetura. Um primeiro teste pode rodar em CPU e o treino maior pode usar GPU em Linux ou WSL2. [Keras Applications](https://keras.io/api/applications/) · [Instalação do TensorFlow](https://www.tensorflow.org/install/pip)
 
-Usar EER como métrica de comparação, min t-DCF quando houver os dados ASV correspondentes e AUC como medida complementar. Calcular os resultados com os mesmos protocolos e incluir resultados por sala e condição de dificuldade. O pacote oficial de avaliação permite calcular as métricas agregadas e por condições no PA 2021. [Pacote oficial](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
+Usar **EER** como medida principal, **min t-DCF** quando houver escores ASV ou coeficientes oficiais correspondentes e **AUC-ROC** como medida complementar. Calcular os resultados com os mesmos protocolos e incluir resultados por sala e condição de dificuldade. O pacote oficial de avaliação permite calcular as métricas agregadas e por condições no PA 2021. [Pacote oficial](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
 ## Como separar condições antes do treino
 
@@ -121,6 +176,37 @@ As contagens vêm da multiplicação das quantidades por condição. As 9.900 li
 
 **Por que esse desenho é útil?** Os três tamanhos, os três níveis de reverberação e as três distâncias continuam presentes no treino. A pergunta é se uma combinação nova desses valores prejudica o detector. Testar um nível inteiro de reverberação ausente no treino exigiria outra divisão. Para estimar a influência dos tipos de ataque, compare as contagens AA–CC em cada grupo e declare quais fatores ficaram desbalanceados. Um teste com 18 códigos de treino também tem menos dados que o treino com 27. Inclua um controle de 36.000 exemplos distribuídos pelos 27 códigos, mantendo a proporção de classes, para investigar o efeito do volume.
 
+### E se a pergunta for sobre uma sala ou dificuldade inédita?
+
+A orientação pede que separemos salas e condições. Vamos distinguir três testes para dizer exatamente o que cada um permite concluir.
+
+| Teste | Regra proposta | Limite da conclusão |
+| --- | --- | --- |
+| Combinação acústica | Reservar 9 dos 27 códigos pelo desenho acima. | Os três níveis individuais de cada fator já apareceram. A combinação está ausente. |
+| Valor de um fator | Excluir, por exemplo, todos os códigos cuja segunda letra seja `c`. Repetir com os outros níveis e fatores se previsto no protocolo. | Essa rodada mede a mudança de categoria de reverberação. Ainda não identifica uma sala física única. |
+| Sala identificada | Se o metadado identificar uma sala, agrupar todas as gravações daquela sala e excluir o grupo completo do treino e de qualquer ajuste. | No catálogo atual de 2019, o código de três letras agrupa simulações. Em 2021, separar a sala ASV da sala de captura do atacante ao descrever o teste externo. |
+
+**Dificuldade precisa de uma definição antes do teste.** Proposta inicial para discussão: medir cada um dos nove códigos de ataque de 2019 separadamente. Em uma rodada, reservar todos os ataques com determinada categoria de qualidade de reprodução, excluindo-os de treino e de ajuste. Manter os genuínos das condições permitidas como referência. No teste, confrontar os ataques reservados com os genuínos da mesma condição. Cada subconjunto deve ter as duas classes. Se reutilizar os mesmos genuínos em vários recortes, conte cada gravação uma vez na métrica agregada.
+
+Para separar os fatores, testar primeiro a mudança de condição com ataques conhecidos, depois a de ataque em condições conhecidas e por fim a combinação dos dois. Ao reservar uma condição acústica, remover **ambas as classes** daquele código do treino e do ajuste. Atribuir nomes como fácil, médio e difícil depende de justificar uma ordem pelos metadados ou por uma regra fixada em desenvolvimento. Um código de ataque que teve EER alto no teste não pode ser usado retroativamente para criar o grupo difícil.
+
+### Como variar o número de modelos sem confundir o resultado
+
+**Exemplo proposto com números de 2019.** Escolha nove códigos permitidos, com 2.000 registros cada no treino. Considere a ordem dos códigos fixada antes do teste. Um primeiro desenho usa 3, 5, 7 e 9 condições completas. Ele expõe os ensembles a 6.000, 10.000, 14.000 e 18.000 gravações, respectivamente. Se o erro cair, mais dados podem explicar parte da diferença.
+
+Para uma segunda comparação, fixe o total em **5.400 IDs diferentes** com a proporção original de um genuíno para nove ataques. Dentro de cada configuração, use exatamente os mesmos IDs nas comparações entre P2 e P3.
+
+| Especialistas | Genuínos por especialista | Replays por especialista | Total por especialista | Total do conjunto |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 180 | 1.620 | 1.800 | 5.400 |
+| 5 | 108 | 972 | 1.080 | 5.400 |
+| 7 | 77 ou 78 | 693 ou 702 | 770 ou 780 | 5.400 |
+| 9 | 60 | 540 | 600 | 5.400 |
+
+Para sete especialistas, atribuir 78 genuínos e 702 ataques a uma rede e 77 genuínos e 693 ataques às outras seis. Assim, cada conjunto contém 540 genuínos e 4.860 replays. Alternar a condição com dez exemplos extras entre repetições. Distribuir os tipos de replay dentro da disponibilidade de cada grupo e registrar a regra e os IDs sorteados. Validar as cotas novamente quando houver filtros de ataque ou de locutor. Quando cada rede recebe menos exemplos, o custo por especialista também muda.
+
+**Para isolar o número de redes**, acrescente um controle com o mesmo conjunto de gravações e as mesmas condições para todas as redes, variando apenas quantas sementes entram na média. **Para isolar a diversidade acústica**, mantenha fixo o número de redes e de IDs e varie a cobertura das categorias. Uma medida simples de diversidade é contar em quantas posições dois códigos diferem: `aaa` e `aab` diferem em uma, `aaa` e `ccc` em três. Compare a média dessa distância entre todos os pares de um grupo. É uma medida de diversidade dos códigos. Ela não mede distância física em metros.
+
 ### Como evitar contaminar o teste
 
 - Antes do treino, guardar uma lista com `base,particao,id,condicao_acustica,grupo,papel` para cada rodada. Verificar se as regras de exclusão valem também para especialistas, normalização aprendida e aumento de dados.
@@ -128,6 +214,19 @@ As contagens vêm da multiplicação das quantidades por condição. As 9.900 li
 - Escolher as configurações e a orientação dos escores pelo desenvolvimento. Usar os mesmos IDs em todas as comparações de uma rodada. Um sistema com falhas de inferência deve relatar a cobertura e investigar os exemplos ausentes antes da comparação.
 - Para aprender pesos de fusão em `dev`, separar os registros que ajustam a fusão daqueles que avaliam suas opções, por exemplo com grupos de locutores disjuntos. Uma alternativa a discutir é produzir predições fora da dobra de treino de cada especialista. Nenhum especialista deve produzir exemplos para treinar o gate a partir de gravações que ele próprio memorizou.
 - Antes de usar 2021, registrar a versão do modelo, os pesos e a regra do teste externo. Se a P4 usar esse resultado para redesenhar o gate, perderemos a independência da avaliação. O [guia dos catálogos](04-catalogos.md) explica o filtro de `subconjunto`.
+
+## Como medir a transferência entre bases
+
+**Durante o desenvolvimento:** dentro dos códigos permitidos, simular reservas menores em 2019 para escolher arquitetura, número de especialistas, pesos, recortes, regularização e critério de parada. Separar o conjunto de ajuste do gate do conjunto que decide qual variante usar. Antes de abrir o teste, salvar a lista de sistemas, as divisões, as sementes, a regra de seleção e o código de avaliação. Evitar escolher os especialistas de P3 com resultados do teste de P1.
+
+**Na avaliação:** usar exatamente os mesmos pesos congelados no conjunto interno de referência de 2019 e no subconjunto externo `eval` do PA 2021. Separar os resultados por sala ASV. Quando analisar sala ou dispositivo do atacante, que só se aplica a ataques, definir os genuínos de referência conforme o protocolo e usar o [pacote oficial por condições](https://github.com/asvspoof-challenge/2021/tree/main/eval-package). Guardar os resultados do PA Real 2019 em outra tabela quando o acesso for liberado. O PA 2021 fica íntegro para teste externo, inclusive `progress` e `hidden`, sem uso em seleção, calibração, aprendizado de pesos ou definição de dificuldade.
+
+**Na interpretação:** registrar o EER agregado e a média dos EERs por grupo, o desvio padrão entre condições e o desvio entre sementes, além do pior grupo e das contagens. Definir o conjunto de referência antes do teste. Para cada execução:
+
+- `Δ acústico = EER em códigos reservados de 2019 − EER em códigos vistos de 2019`.
+- `Δ entre bases = EER no PA 2021 eval − EER na referência interna de 2019`.
+
+Com EER em porcentagem, as diferenças estão em pontos percentuais. Uma diferença positiva indica aumento de erro. Uma arquitetura consistentemente fraca também pode apresentar diferença pequena. Mostre os erros absolutos junto das diferenças. A transferência envolve mudanças simultâneas de sala, dispositivo e distribuição dos dados. Para a votação com poucos níveis de escore, siga as [ressalvas sobre limiares e métricas](06-modelos-e-metricas.md).
 
 ## Experimento mínimo antes das comparações grandes
 

@@ -4,6 +4,12 @@
 
 Se você apresentar hoje, mostre a preparação dos dados e a análise das condições de 2019. A comparação entre redes e a mistura de especialistas são os experimentos que vêm a seguir. Ainda precisamos medir o erro dos modelos.
 
+## O que o orientador pediu e onde entra a nossa ideia
+
+O [plano de P1 a P4](07-plano-experimental.md) organiza a pesquisa em torno da transferência entre condições acústicas e bases. Começaremos com modelos individuais, passaremos a grupos de 3, 5, 7 e 9 especialistas e compararemos formas de combinar as decisões. O PA 2021 é o teste externo. O acesso ao PA Real 2019 já foi solicitado e aguarda liberação.
+
+A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) é a ideia adicional aprovada para investigação em P1. O ramo de forma de onda e o ramo de Log-Mel descrevem o mesmo trecho. A autoatenção pode relacionar momentos distintos desse trecho. O gate de P4 resolve outra pergunta: quanto peso dar a cada especialista para um áudio novo?
+
 ## Por onde começar
 
 | O que você quer fazer? | Onde começar | O que você deve conseguir explicar |
