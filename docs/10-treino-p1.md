@@ -50,7 +50,19 @@ python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grup
 
 O último comando confere os CSVs mesmo em uma máquina sem os espectrogramas. Verifica os 18 códigos esperados, as contagens por classe em cada código, os rótulos, a correspondência entre ID e caminho e a separação de gravações e locutores. A saída esperada é **36.000** para train e **19.800** para dev. Se o grupo já foi gerado, pode pular o comando `dividir_condicoes`.
 
-### 3. Testar com 32 arquivos reais
+### 3. Conferir a transferência e testar com 32 arquivos reais
+
+Antes do primeiro treino no servidor, execute a conferência completa em CPU. Ela abre e descomprime os **55.800 NPZs STFT** de treino e desenvolvimento da rodada. Confere a leitura dos dados, a chave única `stft`, o tipo `uint8` e a dimensão de 224 × 224. Os testes de 2019 e 2021 ficam fora da varredura.
+
+```bash
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --conferir-npz
+```
+
+Ao final, procure `0 falhas`. O programa imprime o caminho de `conferencia.csv` e retorna erro se houver arquivos ausentes, ilegíveis ou incompatíveis. A leitura continua após cada falha para listar todos os IDs afetados. Se houver muitos arquivos ausentes, confira primeiro se `espectrogramas` aponta para a pasta que contém `stft/`. Confira também a soma do pacote no [guia de transferência](05-tensorflow.md). Se o pacote estiver íntegro, recupere os arquivos indicados e repita a conferência.
+
+Uma matriz inteiramente constante recebe um aviso. Compare o áudio correspondente com o mapa para investigar silêncio ou erro na origem. A conferência estrutural sozinha não identifica uma matriz válida copiada por engano para o ID de outro áudio.
+
+Em seguida, execute o teste rápido na GPU.
 
 ```bash
 python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --teste-rapido --exigir-gpu --lote 8
@@ -66,7 +78,7 @@ Se faltar memória de GPU, repita com `--lote 4` ou `--lote 2` e registre o valo
 python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --lote 8 --semente 42
 ```
 
-Cada época percorre 4.500 lotes de treino e 2.475 de desenvolvimento com lote 8. Cronometre uma época completa de cada fase para estimar a duração na sua máquina. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
+Cada época percorre 4.500 lotes de treino e 2.475 de desenvolvimento com lote 8. O programa registra os segundos de treino e validação separadamente. Para estimar o tempo restante, some os tempos de uma época estabilizada e multiplique pelas épocas restantes da mesma fase. A primeira época inclui a preparação da rede. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
 
 ## O que o programa aprende
 
@@ -84,8 +96,8 @@ O programa cria uma pasta nova em `experimentos/saida/grupo_0/`. Os nomes começ
 
 | Arquivo | O que procurar |
 | --- | --- |
-| `config.json` | Semente, pesos das classes, versões, dispositivos, taxas, tamanho do lote e SHA-256 dos CSVs de origem. Anote também o commit com `git rev-parse HEAD`. |
-| `historico.csv` | Fase, época, perda ponderada de treino, EER e AUC de desenvolvimento. A época recomeça em 1 na segunda fase. |
+| `config.json` | Semente, pesos das classes, versões, dispositivos, taxas, tamanho do lote e SHA-256 dos CSVs de origem. O campo `commit` registra o HEAD quando o Git está disponível. Para reproduzir a versão exata, confira se `git status --short` está vazio antes de treinar. |
+| `historico.csv` | Fase, época, perda ponderada de treino, EER, AUC e tempos de treino e desenvolvimento em segundos, excluindo a gravação do modelo. A época recomeça em 1 na segunda fase. |
 | `melhor.keras` | Rede completa da melhor época, incluindo o pré-processamento da ResNet. Para recarregar, use `tf.keras.models.load_model(caminho, compile=False)` com os tensores produzidos pelo carregador. |
 | `melhor.json` | Fase e época escolhidas, EER agregado, AUC e, no treino completo, média e desvio padrão populacional dos EERs por condição. |
 | `escores_dev.csv` | Uma linha por ID com locutor, condição, ataque, rótulo e os dois sentidos do escore da melhor época. |
@@ -102,10 +114,10 @@ Para a convenção de escore alto a favor de uma gravação genuína, gravamos t
 ## Conferir a implementação sem transferir os NPZs
 
 ```bash
-python -m unittest experimentos.test_metricas -v
+python -m unittest discover -s experimentos -v
 python -m experimentos.testar_fluxo
 ```
 
-O primeiro comando testa separação perfeita, ordem invertida, empates, interpolação, dados incompletos e resumo por condição. O segundo usa os CSVs locais do grupo 0, pesos ImageNet e 32 matrizes sintéticas temporárias. Ele treina as duas fases, recarrega o modelo salvo, confere a ordem dos IDs, reproduz os escores e verifica a seleção pelo menor EER. Os arquivos temporários são removidos ao terminar. Esse teste verifica a implementação em uma máquina sem o pacote STFT. A qualidade do detector será medida com os dados reais.
+O primeiro comando testa as métricas, a orientação da matriz e o relatório para arquivos ausentes, truncados, incompatíveis e constantes. O segundo usa os CSVs locais do grupo 0, pesos ImageNet e 32 matrizes sintéticas temporárias. Ele treina as duas fases, recarrega o modelo salvo, confere a ordem dos IDs, reproduz os escores e verifica a seleção pelo menor EER. Os arquivos temporários são removidos ao terminar. Esse teste verifica a implementação em uma máquina sem o pacote STFT. A qualidade do detector será medida com os dados reais.
 
 [Voltar ao índice](README.md) · [Entender EER e AUC](06-modelos-e-metricas.md) · [Próximas comparações](07-plano-experimental.md)

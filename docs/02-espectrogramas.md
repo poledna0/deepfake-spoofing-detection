@@ -21,6 +21,12 @@ Leia da esquerda para a direita, acompanhando o tempo. Na imagem, suba para proc
 
 Por exemplo, com 2 segundos de áudio a STFT calcula `1 + 32000 // 320 = 101` quadros. A matriz nativa tem **1.025 linhas × 101 colunas**. A matriz salva tem **224 × 224**. O mesmo formato final também acomoda falas mais longas. Por isso uma coluna do arquivo final pode corresponder a durações diferentes em dois áudios. [Definição da STFT no Librosa](https://librosa.org/doc/0.11.0/generated/librosa.stft.html) · [Implementação](../espectrogramas/representacoes.py)
 
+### O que perdemos ao salvar em 224 × 224?
+
+O conversor usa **vizinho mais próximo**. Para montar cada pixel, ele escolhe uma posição da matriz original. Na STFT, 224 das 1.025 linhas de frequência entram no resultado. Uma faixa estreita que caia entre as linhas escolhidas pode desaparecer. No exemplo de dois segundos, as 101 colunas são ampliadas para 224 por repetição. Numa gravação com mais de 224 quadros, o programa também descarta colunas.
+
+Vamos usar as matrizes atuais como referência da P1. Para a apresentação, registre o tamanho final, a escala de 8 bits e o redimensionamento. Se quisermos investigar o efeito da resolução, podemos separar uma amostra de treino de 2019, calcular outra versão a partir dos mesmos FLACs em uma pasta nova e comparar os mapas. Ampliar um NPZ pronto só repete os valores disponíveis. [Código de quantização e redimensionamento](../espectrogramas/main.py)
+
 ## Galeria comentada
 
 Todas as imagens foram geradas do mesmo áudio `PA_E_1000001.flac`, rotulado como `spoof` no protocolo oficial do ASVspoof 2021 PA. Os arquivos têm a resolução padrão de 224 × 224, com a paleta `magma`, sem eixos ou margens.

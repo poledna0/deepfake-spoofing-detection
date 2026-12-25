@@ -109,7 +109,15 @@ O catálogo auxiliar guarda uma coluna com o caminho de cada uma das sete repres
 | `--espaco-minimo-gb 12` | Interrompe um lote quando o espaço livre cai abaixo do limite configurado. |
 | `--raiz /caminho/base` | Preserva os caminhos relativos a essa raiz, mesmo ao apontar `--entrada` para uma única partição. |
 
-Cada imagem é gravada primeiro em um arquivo temporário e movida para o destino quando a gravação termina. Ao repetir o comando, o conversor pula as imagens já presentes e completa as que faltam. Ao final, informa quantas imagens gravou, quantas já existiam e quantas falhas encontrou. O código de saída é diferente de zero se houver falhas.
+Antes da quantização, o conversor confere se todos os valores são finitos. Se encontrar NaN ou infinito, registra a falha com o caminho do áudio. Cada mapa é gravado primeiro em um arquivo temporário e movido para o destino quando a gravação termina. Ao repetir o comando, o conversor pula os arquivos já presentes e completa os que faltam. Ao final, informa quantos gravou, quantos já existiam e quantas falhas encontrou. O código de saída é diferente de zero se houver falhas.
+
+**Se os pacotes já estão prontos**, confira a transferência e use a [varredura da P1](10-treino-p1.md#3-conferir-a-transferência-e-testar-com-32-arquivos-reais) para localizar problemas. A retomada do conversor verifica a presença dos arquivos. Um NPZ truncado ainda pode estar presente. Para recuperar um caso isolado de 2019, use o caminho original do FLAC, a mesma raiz de saída e somente o tipo afetado. Exemplo para um único ID de treino, após confirmar a falha e guardar uma cópia do arquivo suspeito.
+
+```bash
+python espectrogramas/main.py --base 2019-pa --entrada "$PA2019/ASVspoof2019_PA_train/flac/PA_T_0000201.flac" --saida "$MAPAS" --formato npz --tipos stft --tamanho 224 224 --sobrescrever
+```
+
+Defina `PA2019` como a pasta que contém `ASVspoof2019_PA_train` e `MAPAS` como a pasta que contém `stft`. Troque o ID, a partição e o tipo pelos valores da linha afetada e confira o resultado antes de transferi-lo.
 
 Se você já gerou mapas com outro tamanho, use `--sobrescrever` para refazê-los na nova resolução. Se já gerou Log-Mel com a configuração anterior de 80 bandas, rode o comando da base com `--tipos logmel --sobrescrever`.
 
