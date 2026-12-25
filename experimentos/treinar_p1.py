@@ -4,12 +4,14 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
 from datetime import datetime
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 
-from experimentos.dados_p1 import ler_rodada
+from experimentos.dados_p1 import conferir_npz, ler_rodada
 from experimentos.metricas import medir
 from preparacao_dados.carregamento import dataset_registros, ler_matriz
 
@@ -26,6 +28,7 @@ def argumentos(argv=None):
     parser.add_argument("--saida", type=Path, help="Pasta nova para esta execução")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--conferir", action="store_true", help="Validar somente os CSVs")
+    modos.add_argument("--conferir-npz", action="store_true", help="Abrir todos os NPZs de treino e dev e relatar falhas")
     modos.add_argument("--teste-rapido", action="store_true", help="16 áudios por partição, uma época por fase")
     parser.add_argument("--exigir-gpu", action="store_true", help="Interromper se o TensorFlow só encontrar CPU")
     args = parser.parse_args(argv)
@@ -92,13 +95,21 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido):
     class Selecao(keras.callbacks.Callback):
         melhor = None
 
+        def on_epoch_begin(self, epoch, logs=None):
+            self.inicio = perf_counter()
+
         def on_train_begin(self, logs=None):
             self.sem_melhora = 0
 
         def on_epoch_end(self, epoch, logs=None):
+            fim_treino = perf_counter()
             escores = self.model.predict(dev, verbose=0).reshape(-1)
             metricas = medir(classes, escores)
-            linha = {"fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas}
+            linha = {
+                "fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas,
+                "segundos_treino": round(fim_treino - self.inicio, 3),
+                "segundos_dev": round(perf_counter() - fim_treino, 3),
+            }
             if not np.isfinite(linha["loss"]):
                 raise FloatingPointError("Perda inválida no treino")
             with (destino / "historico.csv").open("a", newline="", encoding="utf-8") as arquivo:
@@ -106,7 +117,8 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido):
                 if arquivo.tell() == 0:
                     escritor.writeheader()
                 escritor.writerow(linha)
-            print(f"{self.fase} {epoch+1} | EER dev {linha['eer']:.3%} | AUC {linha['auc']:.5f}")
+            print(f"\n{self.fase} {epoch+1} | EER dev {linha['eer']:.3%} | AUC {linha['auc']:.5f} "
+                  f"| treino {linha['segundos_treino']:.1f}s | dev {linha['segundos_dev']:.1f}s", flush=True)
             if self.melhor is None or linha["eer"] < self.melhor["eer"]:
                 self.melhor = linha
                 self.sem_melhora = 0
@@ -124,6 +136,16 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido):
                     self.model.stop_training = True
 
     return Selecao()
+
+
+def versao_codigo():
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
+            text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def treinar(args, raiz, pasta, dados):
@@ -164,6 +186,7 @@ def treinar(args, raiz, pasta, dados):
         **vars(args), "saida": destino.resolve(), "espectrogramas": raiz, "catalogos": pasta,
         "sha256": hashes, "pesos_classes": pesos, "fases": fases, "tensorflow": tf.__version__,
         "keras": keras.__version__, "gpus": [gpu.name for gpu in gpus],
+        "commit": versao_codigo(), "numpy": np.__version__,
         "quantidades": {parte: len(registros) for parte, registros in dados.items()},
     }
     (destino / "config.json").write_text(json.dumps(parametros, indent=2, default=str), encoding="utf-8")
@@ -173,7 +196,7 @@ def treinar(args, raiz, pasta, dados):
         if epocas == 0:
             continue
         if fase == "ajuste":
-            modelo = keras.models.load_model(destino / "melhor.keras", compile=False)
+            modelo.load_weights(destino / "melhor.keras")
             liberar_ajuste(modelo, keras)
         modelo.compile(optimizer=keras.optimizers.Adam(learning_rate=taxa, clipnorm=1.0),
                        loss=keras.losses.BinaryCrossentropy(from_logits=True), jit_compile=False)
@@ -189,6 +212,12 @@ def treinar(args, raiz, pasta, dados):
 def main():
     args = argumentos()
     raiz, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente)
+    if args.conferir_npz:
+        destino = args.saida or Path("experimentos/saida") / f"grupo_{args.grupo}" / datetime.now().strftime(
+            "conferencia_%Y%m%d_%H%M%S")
+        destino.mkdir(parents=True, exist_ok=False)
+        conferir_npz(raiz, dados, destino / "conferencia.csv")
+        return
     if args.conferir:
         print(f"CSVs do grupo {args.grupo} conferidos. Raiz configurada para os NPZs: {raiz}")
         return

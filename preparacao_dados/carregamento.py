@@ -7,14 +7,11 @@ from pathlib import Path
 import numpy as np
 
 from espectrogramas.representacoes import TIPOS
-from preparacao_dados.gerar_catalogos import ler_configuracao, resolver, PARTICOES
+from preparacao_dados.gerar_catalogos import ler_configuracao, ler_npz, resolver, PARTICOES
 
 
 def ler_matriz(caminho, tipo, tamanho=(224, 224)):
-    with np.load(caminho, allow_pickle=False) as arquivo:
-        matriz = arquivo[tipo]
-    if matriz.dtype != np.uint8 or matriz.shape != tamanho[::-1]:
-        raise ValueError(f"NPZ incompatível: {caminho}")
+    matriz = ler_npz(caminho, tipo, tamanho)
     # Frequências altas no topo, três canais para as redes de imagem pré-treinadas.
     return np.repeat(matriz[::-1, :, None], 3, axis=2).astype(np.float32)
 

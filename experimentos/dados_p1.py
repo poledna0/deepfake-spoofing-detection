@@ -5,9 +5,37 @@ import random
 import re
 from pathlib import PurePosixPath
 
+from tqdm import tqdm
+
 from preparacao_dados.analisar_condicoes import analisar
 from preparacao_dados.dividir_condicoes import CONDICOES, grupo_acustico
-from preparacao_dados.gerar_catalogos import ler_configuracao, resolver
+from preparacao_dados.gerar_catalogos import ler_configuracao, ler_npz, resolver
+
+
+def conferir_npz(raiz, dados, relatorio):
+    """Percorre toda a rodada e guarda cada falha, mesmo após encontrar um arquivo ruim."""
+    if not raiz.is_dir():
+        raise FileNotFoundError(f"Confira a raiz dos espectrogramas: {raiz}")
+    relatorio.parent.mkdir(parents=True, exist_ok=True)
+    falhas = constantes = total = 0
+    with relatorio.open("x", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.writer(arquivo)
+        escritor.writerow(["particao", "id", "stft", "situacao", "detalhe"])
+        for parte, registros in dados.items():
+            for r in tqdm(registros, desc=f"STFT {parte}", unit="arquivo"):
+                total += 1
+                try:
+                    matriz = ler_npz(raiz / r["stft"], "stft", (224, 224))
+                except ValueError as erro:
+                    falhas += 1
+                    escritor.writerow([parte, r["id"], r["stft"], "falha", str(erro)])
+                    continue
+                if matriz.min() == matriz.max():
+                    constantes += 1
+                    escritor.writerow([parte, r["id"], r["stft"], "aviso", f"valor constante {matriz.min()}"])
+    print(f"{total} arquivos conferidos | {falhas} falhas | {constantes} constantes | {relatorio}")
+    if falhas:
+        raise ValueError("Confira os arquivos com falha no relatório antes do treino")
 
 
 def ler_rodada(config, grupo, teste_rapido=False, semente=42):

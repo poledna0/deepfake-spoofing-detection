@@ -83,6 +83,8 @@ def salvar_imagem(matriz, destino, tamanho):
 
 
 def matriz_uint8(matriz, tamanho=None, limite=None):
+    if not np.isfinite(matriz).all():
+        raise ValueError("representação com NaN ou infinito antes da quantização")
     pixels = np.rint(np.clip(matriz, 0, 1) * 255).astype(np.uint8)
     if limite:
         altura, largura = pixels.shape

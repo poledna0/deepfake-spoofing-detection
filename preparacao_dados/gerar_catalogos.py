@@ -8,7 +8,8 @@ import random
 from collections import Counter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
+from zlib import error as ErroCompressao
 
 import numpy as np
 from PIL import Image
@@ -89,12 +90,25 @@ def indexar_flacs(entrada):
     return audios
 
 
+def ler_npz(caminho, tipo, tamanho):
+    """Lê a matriz inteira para verificar também o CRC do membro comprimido."""
+    try:
+        with ZipFile(caminho) as arquivo:
+            membro = f"{tipo}.npy"
+            if arquivo.namelist() != [membro]:
+                raise ValueError(f"esperado somente {membro}, encontrado {arquivo.namelist()}")
+            with arquivo.open(membro) as entrada:
+                matriz = np.lib.format.read_array(entrada, allow_pickle=False)
+        if matriz.shape != tamanho[::-1] or matriz.dtype != np.uint8:
+            raise ValueError(f"esperada matriz uint8 {tamanho[::-1]}, encontrada {matriz.dtype} {matriz.shape}")
+        return matriz
+    except (OSError, ValueError, KeyError, EOFError, BadZipFile, ErroCompressao) as erro:
+        raise ValueError(f"NPZ incompatível: {caminho} ({erro})") from erro
+
+
 def validar_mapa(caminho, tipo, tamanho):
     if caminho.suffix == ".npz":
-        with np.load(caminho, allow_pickle=False) as arquivo:
-            matriz = arquivo[tipo]
-            if arquivo.files != [tipo] or matriz.shape != tamanho[::-1] or matriz.dtype != np.uint8:
-                raise ValueError(f"Matriz incompatível: {caminho}")
+        ler_npz(caminho, tipo, tamanho)
     else:
         with Image.open(caminho) as imagem:
             if imagem.size != tamanho:
