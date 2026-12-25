@@ -1,6 +1,7 @@
-"""Conferência da rodada piloto de STFT antes de iniciar o TensorFlow."""
+"""Conferência dos espectrogramas do acervo e preparação da rodada piloto de STFT."""
 
 import csv
+import json
 import random
 import re
 from pathlib import PurePosixPath
@@ -9,10 +10,59 @@ from tqdm import tqdm
 
 from preparacao_dados.analisar_condicoes import analisar
 from preparacao_dados.dividir_condicoes import CONDICOES, grupo_acustico
-from preparacao_dados.gerar_catalogos import ler_configuracao, ler_npz, resolver
+from preparacao_dados.gerar_catalogos import PARTICOES, ler_configuracao, ler_npz, resolver
 
 
-def conferir_npz(raiz, dados, relatorio):
+def registros_acervo(pasta, raiz, nome, tipos):
+    """Lê um CSV por vez e inclui os mapas de FLACs fora do protocolo CM."""
+    base, parte = PARTICOES[nome]
+    prefixo = f"{base}/ASVspoof{nome[-4:]}_PA_{parte}/flac"
+    resumo = json.loads((pasta / f"{nome}_resumo.json").read_text(encoding="utf-8"))
+    if resumo["falhas"] or (resumo["base"], resumo["particao"]) != (base, parte):
+        raise ValueError(f"Confira o resumo de {nome} antes de validar os mapas")
+    extras = resumo["flacs_sem_protocolo"]
+    ids = set()
+    with (pasta / f"{nome}.csv").open(encoding="utf-8-sig", newline="") as arquivo:
+        for linha in csv.DictReader(arquivo):
+            identificador = linha["id"]
+            if not identificador or identificador in ids:
+                raise ValueError(f"{nome}: ID vazio ou duplicado {identificador}")
+            ids.add(identificador)
+            for tipo in tipos:
+                caminho = PurePosixPath(linha[tipo])
+                if (not linha[tipo].startswith(f"{tipo}/{prefixo}/") or ".." in caminho.parts
+                        or "\\" in linha[tipo] or ":" in linha[tipo] or caminho.name != f"{identificador}.npz"):
+                    raise ValueError(f"{nome}: caminho inválido para {tipo} de {identificador}")
+            yield linha
+    if len(ids) != resumo["linhas_protocolo"]:
+        raise ValueError(f"{nome}: contagem do CSV difere do resumo")
+    if not extras:
+        return
+
+    # O pacote transferido pode conter só os CSVs e os resumos.
+    lista = pasta / f"{nome}_sem_protocolo.txt"
+    if lista.exists():
+        adicionais = {id_ + ".npz" for id_ in lista.read_text(encoding="utf-8-sig").splitlines()}
+    else:
+        adicionais = set()
+        for tipo in tipos:
+            diretorio = raiz / tipo / prefixo
+            adicionais.update(p.relative_to(diretorio).as_posix() for p in diretorio.rglob("*.npz")
+                              if p.stem not in ids)
+            if len(adicionais) >= extras:
+                break
+    if len(adicionais) != extras:
+        raise ValueError(f"{nome}: {len(adicionais)} de {extras} extras identificados. "
+                         f"Copie {lista.name} do servidor de origem para {pasta} e repita a conferência.")
+    for relativo in sorted(adicionais):
+        audio = PurePosixPath(relativo)
+        if (audio.is_absolute() or ".." in audio.parts or ":" in relativo or "\\" in relativo
+                or audio.stem in ids or not re.fullmatch(r"PA_[TDE]_[0-9]+", audio.stem)):
+            raise ValueError(f"{nome}: caminho extra inválido {relativo}")
+        yield {"id": audio.stem, **{tipo: f"{tipo}/{prefixo}/{relativo}" for tipo in tipos}}
+
+
+def conferir_npz(raiz, dados, relatorio, tipos=("stft",)):
     """Percorre toda a rodada e guarda cada falha, mesmo após encontrar um arquivo ruim."""
     if not raiz.is_dir():
         raise FileNotFoundError(f"Confira a raiz dos espectrogramas: {raiz}")
@@ -20,31 +70,38 @@ def conferir_npz(raiz, dados, relatorio):
     falhas = constantes = total = 0
     with relatorio.open("x", encoding="utf-8", newline="") as arquivo:
         escritor = csv.writer(arquivo)
-        escritor.writerow(["particao", "id", "stft", "situacao", "detalhe"])
+        escritor.writerow(["particao", "id", "tipo", "caminho", "situacao", "detalhe"])
         for parte, registros in dados.items():
-            for r in tqdm(registros, desc=f"STFT {parte}", unit="arquivo"):
-                total += 1
-                try:
-                    matriz = ler_npz(raiz / r["stft"], "stft", (224, 224))
-                except ValueError as erro:
-                    falhas += 1
-                    escritor.writerow([parte, r["id"], r["stft"], "falha", str(erro)])
-                    continue
-                if matriz.min() == matriz.max():
-                    constantes += 1
-                    escritor.writerow([parte, r["id"], r["stft"], "aviso", f"valor constante {matriz.min()}"])
+            for r in tqdm(registros, desc=parte, unit="áudio"):
+                for tipo in tipos:
+                    total += 1
+                    try:
+                        matriz = ler_npz(raiz / r[tipo], tipo, (224, 224))
+                    except ValueError as erro:
+                        falhas += 1
+                        escritor.writerow([parte, r["id"], tipo, r[tipo], "falha", str(erro)])
+                        continue
+                    minimo = matriz.min()
+                    if minimo == matriz.max():
+                        constantes += 1
+                        escritor.writerow([parte, r["id"], tipo, r[tipo], "aviso", f"valor constante {minimo}"])
     print(f"{total} arquivos conferidos | {falhas} falhas | {constantes} constantes | {relatorio}")
     if falhas:
         raise ValueError("Confira os arquivos com falha no relatório antes do treino")
 
 
-def ler_rodada(config, grupo, teste_rapido=False, semente=42):
+def caminhos_npz(config):
     geral = ler_configuracao(config)["geral"]
     tamanho = tuple(map(int, geral.get("tamanho", "224 224").split()))
     if geral.get("formato", "npz") != "npz" or tamanho != (224, 224):
-        raise ValueError("Esta rodada requer STFT em NPZ de 224 × 224")
+        raise ValueError("Esta operação requer mapas em NPZ de 224 × 224")
     raiz = resolver(geral["espectrogramas"], config)
-    pasta = resolver(geral["saida"], config) / "p1" / f"grupo_{grupo}"
+    return raiz, resolver(geral["saida"], config)
+
+
+def ler_rodada(config, grupo, teste_rapido=False, semente=42, tipos=("stft",)):
+    raiz, pasta = caminhos_npz(config)
+    pasta = pasta / "p1" / f"grupo_{grupo}"
     esperadas = {c for c in CONDICOES if grupo_acustico(c) != grupo}
     dados = {}
     locutores_treino = set()
@@ -68,11 +125,14 @@ def ler_rodada(config, grupo, teste_rapido=False, semente=42):
                 if (audio.is_absolute() or ".." in audio.parts or "\\" in linha["flac"]
                         or ":" in linha["flac"] or audio.name != f"{identificador}.flac"):
                     raise ValueError(f"{caminho}: caminho FLAC incompatível com {identificador}")
-                esperado = f"stft/2019-pa/ASVspoof2019_PA_{parte}/flac/{audio.with_suffix('.npz')}"
-                if not re.fullmatch(f"PA_{prefixo}_[0-9]+", identificador) or linha["stft"] != esperado:
-                    raise ValueError(f"{caminho}: caminho STFT incompatível com {identificador}")
+                if not re.fullmatch(f"PA_{prefixo}_[0-9]+", identificador):
+                    raise ValueError(f"{caminho}: ID incompatível com {parte}: {identificador}")
+                for tipo in tipos:
+                    esperado = f"{tipo}/2019-pa/ASVspoof2019_PA_{parte}/flac/{audio.with_suffix('.npz')}"
+                    if linha[tipo] != esperado:
+                        raise ValueError(f"{caminho}: caminho {tipo} incompatível com {identificador}")
                 registro = {chave: linha[chave] for chave in
-                            ("id", "stft", "locutor", "rotulo", "condicao_acustica", "ataque")}
+                            ("id", *tipos, "locutor", "rotulo", "condicao_acustica", "ataque")}
                 registro["classe"] = int(linha["classe"])
                 registros.append(registro)
 

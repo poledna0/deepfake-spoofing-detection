@@ -1,19 +1,22 @@
-"""Treina uma ResNet50 com STFT do ASVspoof PA 2019 em uma rodada piloto da P1."""
+"""Treina uma ResNet50 por representação do ASVspoof PA 2019 na P1."""
 
 import argparse
 import csv
 import hashlib
 import json
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, sleep
 
 import numpy as np
 
-from experimentos.dados_p1 import conferir_npz, ler_rodada
+from espectrogramas.representacoes import TIPOS
+from experimentos.dados_p1 import caminhos_npz, conferir_npz, ler_rodada, registros_acervo
 from experimentos.metricas import medir
 from preparacao_dados.carregamento import dataset_registros, ler_matriz
+from preparacao_dados.gerar_catalogos import PARTICOES, ler_configuracao
 
 
 def argumentos(argv=None):
@@ -28,10 +31,34 @@ def argumentos(argv=None):
     parser.add_argument("--saida", type=Path, help="Pasta nova para esta execução")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--conferir", action="store_true", help="Validar somente os CSVs")
-    modos.add_argument("--conferir-npz", action="store_true", help="Abrir todos os NPZs de treino e dev e relatar falhas")
+    modos.add_argument("--conferir-npz", action="store_true", help="Conferir os mapas de treino e dev da rodada")
+    modos.add_argument("--conferir-acervo", action="store_true", help="Conferir as quatro partições completas, incluindo extras")
+    parser.add_argument("--tipos", nargs="+", choices=(*TIPOS, "todos"),
+                        help="Mapas a treinar ou conferir. Use todos para os sete")
     modos.add_argument("--teste-rapido", action="store_true", help="16 áudios por partição, uma época por fase")
     parser.add_argument("--exigir-gpu", action="store_true", help="Interromper se o TensorFlow só encontrar CPU")
+    parser.add_argument("--cpu", action="store_true", help="Ignorar a seção [gpu] e usar somente CPU")
     args = parser.parse_args(argv)
+    args.gpu = args.memoria_gpu_mib = None
+    args.pausa_ms = 0
+    if not (args.cpu or args.conferir or args.conferir_npz or args.conferir_acervo):
+        config = ler_configuracao(args.config)
+        if "gpu" in config:
+            gpu = config["gpu"]
+            args.gpu = gpu.getint("indice", -1)
+            gib = gpu.getfloat("memoria_gib", 0)
+            args.pausa_ms = gpu.getint("pausa_ms", 0)
+            if args.gpu < 0 or not np.isfinite(gib) or gib < 1 / 1024 or args.pausa_ms < 0:
+                parser.error("Em [gpu] informe indice >= 0, memoria_gib positiva e pausa_ms >= 0")
+            args.memoria_gpu_mib = int(gib * 1024)
+    if args.exigir_gpu and args.gpu is None:
+        parser.error("Para usar GPU configure [gpu] com indice e memoria_gib e remova --cpu")
+    if args.tipos and "todos" in args.tipos and len(args.tipos) != 1:
+        parser.error("Use todos sozinho ou liste os tipos desejados")
+    if not args.tipos:
+        args.tipos = TIPOS if args.conferir_npz or args.conferir_acervo else ("stft",)
+    else:
+        args.tipos = TIPOS if args.tipos == ["todos"] else tuple(dict.fromkeys(args.tipos))
     if min(args.lote, args.epocas_cabeca, args.paciencia) < 1 or args.epocas_ajuste < 0:
         parser.error("Use valores positivos. Apenas --epocas-ajuste aceita zero.")
     if not 0 <= args.semente < 2**32:
@@ -41,16 +68,30 @@ def argumentos(argv=None):
     return args
 
 
-def criar_modelo(keras):
+def configurar_gpu(config, indice, memoria):
+    if indice is None:
+        config.set_visible_devices([], "GPU")
+        return []
+    gpus = config.list_physical_devices("GPU")
+    if indice >= len(gpus):
+        raise RuntimeError(f"GPU {indice} indisponível. Dispositivos visíveis: {gpus}")
+    gpu = gpus[indice]
+    config.set_visible_devices([gpu], "GPU")
+    config.set_logical_device_configuration(gpu, [config.LogicalDeviceConfiguration(memory_limit=memoria)])
+    print(f"GPU {gpu.name} | teto de alocação do TensorFlow {memoria} MiB", flush=True)
+    return [gpu]
+
+
+def criar_modelo(keras, tipo):
     base = keras.applications.ResNet50(include_top=False, weights="imagenet", pooling="avg",
                                       input_shape=(224, 224, 3))
     base.trainable = False
-    entrada = keras.Input((224, 224, 3), name="stft")
+    entrada = keras.Input((224, 224, 3), name=tipo)
     x = keras.applications.resnet.preprocess_input(entrada)
     x = base(x, training=False)
     x = keras.layers.Dropout(0.3)(x)
     saida = keras.layers.Dense(1, dtype="float32", name="logit_spoof")(x)
-    return keras.Model(entrada, saida, name="stft_resnet50")
+    return keras.Model(entrada, saida, name=f"{tipo}_resnet50")
 
 
 def liberar_ajuste(modelo, keras):
@@ -88,12 +129,20 @@ def resumir_condicoes(destino, registros, escores):
     return {"eer_medio_condicoes": float(np.mean(erros)), "desvio_eer_condicoes": float(np.std(erros))}
 
 
-def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido):
+def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms):
     """Uma única passagem pelo dev por época. O melhor EER vale para as duas fases."""
     classes = [r["classe"] for r in registros]
 
     class Selecao(keras.callbacks.Callback):
         melhor = None
+
+        def on_train_batch_end(self, batch, logs=None):
+            if pausa_ms:
+                sleep(pausa_ms / 1000)
+
+        def on_predict_batch_end(self, batch, logs=None):
+            if pausa_ms:
+                sleep(pausa_ms / 1000)
 
         def on_epoch_begin(self, epoch, logs=None):
             self.inicio = perf_counter()
@@ -103,7 +152,7 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido):
 
         def on_epoch_end(self, epoch, logs=None):
             fim_treino = perf_counter()
-            escores = self.model.predict(dev, verbose=0).reshape(-1)
+            escores = self.model.predict(dev, verbose=0, callbacks=[self] if pausa_ms else []).reshape(-1)
             metricas = medir(classes, escores)
             linha = {
                 "fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas,
@@ -152,19 +201,18 @@ def treinar(args, raiz, pasta, dados):
     import tensorflow as tf
 
     keras = tf.keras
-    gpus = tf.config.list_physical_devices("GPU")
-    if args.exigir_gpu and not gpus:
-        raise RuntimeError("O TensorFlow não detectou GPU. Confira a instalação antes de treinar.")
+    gpus = configurar_gpu(tf.config, args.gpu, args.memoria_gpu_mib)
+    tipo, = args.tipos
     print(f"Dispositivos GPU: {gpus or 'nenhum, execução em CPU'}")
     keras.utils.set_random_seed(args.semente)
 
     datasets = {}
     for parte, registros in dados.items():
-        pares = [(r["stft"], r["classe"]) for r in registros]
+        pares = [(r[tipo], r["classe"]) for r in registros]
         for classe in (0, 1):
             exemplo = next(c for c, alvo in pares if alvo == classe)
-            ler_matriz(raiz / exemplo, "stft")
-        datasets[parte] = dataset_registros(pares, raiz, "stft", lote=args.lote,
+            ler_matriz(raiz / exemplo, tipo)
+        datasets[parte] = dataset_registros(pares, raiz, tipo, lote=args.lote,
                                             treino=parte == "train", semente=args.semente)
 
     contagens = np.bincount([r["classe"] for r in dados["train"]])
@@ -172,7 +220,7 @@ def treinar(args, raiz, pasta, dados):
     fases = [("cabeca", args.epocas_cabeca, 1e-3), ("ajuste", args.epocas_ajuste, 1e-5)]
     modo = "teste" if args.teste_rapido else "treino"
     destino = args.saida or Path("experimentos/saida") / f"grupo_{args.grupo}" / datetime.now().strftime(
-        f"{modo}_%Y%m%d_%H%M%S")
+        f"{modo}_{tipo}_%Y%m%d_%H%M%S")
     destino.mkdir(parents=True, exist_ok=False)
     print(f"Resultados em {destino.resolve()}", flush=True)
     hashes = {}
@@ -190,8 +238,9 @@ def treinar(args, raiz, pasta, dados):
         "quantidades": {parte: len(registros) for parte, registros in dados.items()},
     }
     (destino / "config.json").write_text(json.dumps(parametros, indent=2, default=str), encoding="utf-8")
-    selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido)
-    modelo = criar_modelo(keras)
+    selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido,
+                            args.pausa_ms)
+    modelo = criar_modelo(keras, tipo)
     for fase, epocas, taxa in fases:
         if epocas == 0:
             continue
@@ -209,15 +258,51 @@ def treinar(args, raiz, pasta, dados):
         print("Teste de funcionamento com amostra reduzida. Descarte as métricas para a pesquisa.")
 
 
+def treinar_sequencia(args):
+    """Cada filho termina e libera o contexto CUDA antes do próximo mapa."""
+    modo = "teste" if args.teste_rapido else "treino"
+    destino = args.saida or Path("experimentos/saida") / f"grupo_{args.grupo}" / datetime.now().strftime(
+        f"{modo}_serie_%Y%m%d_%H%M%S")
+    destino.mkdir(parents=True, exist_ok=False)
+    comuns = [sys.executable, "-m", "experimentos.treinar_p1", "--config", str(args.config)]
+    for chave in ("grupo", "lote", "semente", "epocas_cabeca", "epocas_ajuste", "paciencia"):
+        valor = getattr(args, chave)
+        if valor is not None:
+            comuns.extend(["--" + chave.replace("_", "-"), str(valor)])
+    for opcao in ("teste_rapido", "exigir_gpu", "cpu"):
+        if getattr(args, opcao):
+            comuns.append("--" + opcao.replace("_", "-"))
+    for tipo in args.tipos:
+        print(f"Treinando {tipo} em {destino / tipo}", flush=True)
+        subprocess.run([*comuns, "--tipos", tipo, "--saida", str(destino / tipo)], check=True)
+
+
 def main():
     args = argumentos()
-    raiz, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente)
-    if args.conferir_npz:
-        destino = args.saida or Path("experimentos/saida") / f"grupo_{args.grupo}" / datetime.now().strftime(
+    config = args.config.resolve()
+    if args.conferir_npz or args.conferir_acervo:
+        tipos = args.tipos
+        if args.conferir_acervo:
+            raiz, pasta = caminhos_npz(config)
+            dados = {nome: registros_acervo(pasta, raiz, nome, tipos) for nome in PARTICOES}
+            escopo = "acervo"
+        else:
+            raiz, _, dados = ler_rodada(config, args.grupo, tipos=tipos)
+            escopo = f"grupo_{args.grupo}"
+        ausentes = [tipo for tipo in tipos if not (raiz / tipo).is_dir()]
+        if ausentes:
+            raise FileNotFoundError(f"Pastas ausentes em {raiz}: {', '.join(ausentes)}. "
+                                    "Confira a raiz ou selecione os mapas transferidos com --tipos.")
+        print("Tipos selecionados:", ", ".join(tipos), flush=True)
+        destino = args.saida or Path("experimentos/saida") / escopo / datetime.now().strftime(
             "conferencia_%Y%m%d_%H%M%S")
         destino.mkdir(parents=True, exist_ok=False)
-        conferir_npz(raiz, dados, destino / "conferencia.csv")
+        conferir_npz(raiz, dados, destino / "conferencia.csv", tipos)
         return
+    if len(args.tipos) > 1 and not args.conferir:
+        treinar_sequencia(args)
+        return
+    raiz, pasta, dados = ler_rodada(config, args.grupo, args.teste_rapido, args.semente, args.tipos)
     if args.conferir:
         print(f"CSVs do grupo {args.grupo} conferidos. Raiz configurada para os NPZs: {raiz}")
         return

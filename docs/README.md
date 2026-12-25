@@ -23,7 +23,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Organizar os experimentos | [07 · Plano experimental](07-plano-experimental.md) | O que já foi feito, quais comparações respondem às quatro perguntas e o que falta decidir. |
 | Discutir os artigos | [08 · Literatura](08-literatura.md) | Como distinguir resultados publicados de hipóteses do projeto. |
 | Ensaiar a apresentação | [09 · Roteiro e perguntas](09-apresentacao.md) | Como contar a pesquisa em cinco minutos e responder às perguntas da banca. |
-| Rodar o primeiro modelo | [10 · Treino da P1](10-treino-p1.md) | Como conferir a divisão, testar na GPU, treinar a ResNet50 e ler os resultados. |
+| Rodar a P1 | [10 · Treino com GPU compartilhada](10-treino-p1.md) | Como conferir os sete tipos de NPZ, limitar a memória da GPU e comparar uma ResNet50 por representação. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 

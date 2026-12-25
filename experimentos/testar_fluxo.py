@@ -1,4 +1,4 @@
-"""Exercita o treino completo em CPU ou GPU com os CSVs locais e 32 matrizes sintéticas."""
+"""Exercita as duas fases em CPU com os CSVs locais e 32 matrizes sintéticas."""
 
 import csv
 import json
@@ -16,24 +16,27 @@ from preparacao_dados.carregamento import dataset_registros
 def main():
     import tensorflow as tf
 
-    args = argumentos(["--teste-rapido", "--lote", "4"])
-    _, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente)
+    args = argumentos(["--teste-rapido", "--lote", "4", "--cpu", "--tipos", "logmel"])
+    args.pausa_ms = 1
+    tipo, = args.tipos
+    _, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente, args.tipos)
     rng = np.random.default_rng(42)
     with TemporaryDirectory() as temp:
         raiz = Path(temp)
         args.saida = raiz / "modelo"
         for linhas in dados.values():
             for linha in linhas:
-                caminho = raiz / linha["stft"]
+                caminho = raiz / linha[tipo]
                 caminho.parent.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(caminho, stft=rng.integers(256, size=(224, 224), dtype=np.uint8))
+                np.savez_compressed(caminho, **{tipo: rng.integers(256, size=(224, 224), dtype=np.uint8)})
         treinar(args, raiz, pasta, dados)
         modelo = tf.keras.models.load_model(args.saida / "melhor.keras", compile=False)
         with (args.saida / "escores_dev.csv").open(encoding="utf-8") as arquivo:
             escores = list(csv.DictReader(arquivo))
         assert [r["id"] for r in escores] == [r["id"] for r in dados["dev"]]
-        pares = [(r["stft"], r["classe"]) for r in dados["dev"]]
-        dev = dataset_registros(pares, raiz, "stft", lote=args.lote)
+        assert modelo.name == f"{tipo}_resnet50"
+        pares = [(r[tipo], r["classe"]) for r in dados["dev"]]
+        dev = dataset_registros(pares, raiz, tipo, lote=args.lote)
         previstos = modelo.predict(dev, verbose=0).reshape(-1)
         np.testing.assert_allclose(previstos, [float(r["logit_spoof"]) for r in escores], atol=1e-5)
         np.testing.assert_allclose(-previstos, [float(r["escore_cm"]) for r in escores], atol=1e-5)

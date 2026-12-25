@@ -57,6 +57,10 @@ def preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, buffer):
 
 
 def main():
+    import os
+
+    # O teste avulso de leitura dispensa a GPU do servidor compartilhado.
+    os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.txt"))
     parser.add_argument("--particao", choices=PARTICOES, default="train_2019")

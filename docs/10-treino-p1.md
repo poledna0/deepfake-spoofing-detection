@@ -1,4 +1,4 @@
-# 10 · Primeiro treino da P1 com STFT e ResNet50
+# 10 · Treino da P1 com ResNet50 e os sete espectrogramas
 
 [Índice](README.md) · [Plano experimental](07-plano-experimental.md) · [Código do treino](../experimentos/treinar_p1.py)
 
@@ -6,7 +6,7 @@
 
 ## O que entra na rede
 
-Imagine uma linha do CSV. O programa usa `stft` para abrir uma matriz e `classe` para conferir a resposta durante o aprendizado. O ID permite descobrir depois qual gravação produziu cada escore. Locutor, condição acústica e tipo de ataque entram nas conferências e nos relatórios. A rede recebe somente a imagem.
+Imagine uma linha do CSV. O programa usa a coluna do mapa escolhido para abrir uma matriz e `classe` para conferir a resposta durante o aprendizado. O ID permite descobrir depois qual gravação produziu cada escore. Locutor, condição acústica e tipo de ataque entram nas conferências e nos relatórios. A rede recebe somente a imagem.
 
 | Grupo 0 do PA 2019 | Genuínos | Replays | Uso |
 | --- | ---: | ---: | --- |
@@ -21,9 +21,16 @@ O [treinador](../experimentos/treinar_p1.py) abre apenas as duas primeiras lista
 
 ### 1. Preparar os arquivos
 
-Execute os comandos na raiz do repositório no Linux. Transfira `catalogos.tar.gz`, `stft.tar.gz` e `SHA256SUMS`. Siga o [guia de extração e configuração](05-tensorflow.md) para conferir os pacotes. Esta etapa usa os NPZs STFT de train e dev. O gerador da divisão também precisa do CSV de eval de 2019 para conferir a separação.
+Execute os comandos na raiz do repositório no Linux. Transfira `catalogos.tar.gz`, `SHA256SUMS` e os pacotes dos tipos escolhidos. Para comparar os sete, extraia os sete pacotes na mesma raiz. Siga o [guia de extração e configuração](05-tensorflow.md) para conferir os pacotes. O gerador da divisão também precisa do CSV de eval de 2019 para conferir a separação.
 
-Em `preparacao_dados/saida/gpu.txt`, use a raiz que contém a pasta `stft` e a pasta dos catálogos originais. Com os arquivos extraídos na raiz do repositório, basta esta seção para os comandos abaixo.
+Copie o [exemplo de configuração da máquina](../experimentos/gpu.exemplo.txt) na raiz do projeto. Use uma configuração local para cada servidor. A opção `-n` preserva uma cópia já existente.
+
+```bash
+cp -n experimentos/gpu.exemplo.txt preparacao_dados/saida/gpu.txt
+nvidia-smi
+```
+
+Em `preparacao_dados/saida/gpu.txt`, indique a raiz que contém as pastas dos mapas, a pasta dos catálogos originais e a parcela de GPU permitida para você. Se já tinha um arquivo com `[geral]`, acrescente a seção `[gpu]` uma única vez.
 
 ```ini
 [geral]
@@ -31,9 +38,27 @@ espectrogramas = ../../pibic-espectrogramas
 saida = .
 formato = npz
 tamanho = 224 224
+
+[gpu]
+indice = 1
+memoria_gib = 4
+pausa_ms = 100
 ```
 
 Os caminhos relativos partem da pasta do `gpu.txt`. Se os NPZs estiverem em outro volume, coloque o caminho absoluto em `espectrogramas`. O treinador acrescenta `p1/grupo_0` à pasta de catálogos automaticamente.
+
+### Como compartilhar a placa
+
+O exemplo usa uma única placa e limita a alocação do TensorFlow a **4 GiB** (4.096 MiB). O driver e o contexto CUDA também consomem memória. Deixe margem entre o limite e a memória livre. Se o limite impedir o ajuste, diminua o lote para 2 antes de negociar uma cota maior. Sem a seção `[gpu]`, a execução usa CPU. Com `--exigir-gpu`, o programa interrompe a execução se faltar a configuração ou a placa. [Limites de memória no TensorFlow](https://www.tensorflow.org/guide/gpu)
+
+O índice começa em zero na lista visível ao processo. Se o agendador já reservou uma placa e tornou só ela visível, use `indice = 0`. Em uma sessão com as duas placas disponíveis, confira os identificadores antes do teste. [Ordem dos dispositivos CUDA](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html)
+
+```bash
+nvidia-smi --query-gpu=index,uuid,name,memory.free,utilization.gpu --format=csv
+echo "${CUDA_VISIBLE_DEVICES-todas as placas disponíveis na sessão}"
+```
+
+O valor `pausa_ms = 100` faz o programa aguardar 0,1 segundo a cada lote de treino e de validação. Aumentar a pausa reduz o ritmo, com picos de utilização ainda possíveis. A porcentagem de GPU ocupada varia com a carga. Uma cota de processamento depende da infraestrutura do laboratório. [Recursos de compartilhamento da NVIDIA](https://docs.nvidia.com/deploy/mps/latest/appendix-environment-variables.html)
 
 ### 2. Preparar o Python e validar a divisão
 
@@ -50,39 +75,53 @@ python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grup
 
 O último comando confere os CSVs mesmo em uma máquina sem os espectrogramas. Verifica os 18 códigos esperados, as contagens por classe em cada código, os rótulos, a correspondência entre ID e caminho e a separação de gravações e locutores. A saída esperada é **36.000** para train e **19.800** para dev. Se o grupo já foi gerado, pode pular o comando `dividir_condicoes`.
 
-### 3. Conferir a transferência e testar com 32 arquivos reais
+### 3. Conferir a transferência e testar com 32 áudios reais
 
-Antes do primeiro treino no servidor, execute a conferência completa em CPU. Ela abre e descomprime os **55.800 NPZs STFT** de treino e desenvolvimento da rodada. Confere a leitura dos dados, a chave única `stft`, o tipo `uint8` e a dimensão de 224 × 224. Os testes de 2019 e 2021 ficam fora da varredura.
+Antes de comparar as sete entradas, confira os **390.600 NPZs** correspondentes a 55.800 áudios de treino e desenvolvimento. O programa abre cada arquivo e confere a chave do tipo escolhido, o formato `uint8` e as dimensões de 224 × 224. A conferência usa CPU.
 
 ```bash
-python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --conferir-npz
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --conferir-npz --tipos todos
 ```
 
 Ao final, procure `0 falhas`. O programa imprime o caminho de `conferencia.csv` e retorna erro se houver arquivos ausentes, ilegíveis ou incompatíveis. A leitura continua após cada falha para listar todos os IDs afetados. Se houver muitos arquivos ausentes, confira primeiro se `espectrogramas` aponta para a pasta que contém `stft/`. Confira também a soma do pacote no [guia de transferência](05-tensorflow.md). Se o pacote estiver íntegro, recupere os arquivos indicados e repita a conferência.
 
 Uma matriz inteiramente constante recebe um aviso. Compare o áudio correspondente com o mapa para investigar silêncio ou erro na origem. A conferência estrutural sozinha não identifica uma matriz válida copiada por engano para o ID de outro áudio.
 
+Se só transferiu a STFT, use `--conferir-npz --tipos stft` para os 55.800 arquivos do piloto. Para conferir uma transferência integral dos sete pacotes e das quatro partições, use o comando abaixo. O escopo completo inclui **8.289.162 arquivos** e pode levar horas. Ele usa os CSVs originais e os quatro resumos JSON. As partições de teste entram somente na checagem dos arquivos.
+
+```bash
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --conferir-acervo --tipos todos
+```
+
+Há 22.626 áudios de 2019 fora do protocolo CM. O programa usa as listas `*_sem_protocolo.txt` se estiverem disponíveis. Caso contrário, procura os nomes adicionais nas pastas dos mapas e compara a quantidade com o resumo. Se um ID sumiu de todos os mapas, copie a lista original da partição do servidor de origem para a pasta dos CSVs. Esses extras ficam fora do treino.
+
 Em seguida, execute o teste rápido na GPU.
 
 ```bash
-python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --teste-rapido --exigir-gpu --lote 8
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --tipos stft --teste-rapido --exigir-gpu --lote 4
 ```
 
 Na primeira execução, o Keras baixa os pesos ImageNet da ResNet50. O teste sorteia oito exemplos de cada classe por partição e executa uma época por fase. Confira se aparecem as fases `cabeca` e `ajuste` e se o programa salva `melhor.keras`. As métricas dessa amostra servem apenas para conferir o funcionamento. A conferência de tipo, chave e dimensões acontece ao abrir cada NPZ. Um arquivo ausente ou incompatível interrompe a execução.
 
-Se faltar memória de GPU, repita com `--lote 4` ou `--lote 2` e registre o valor para as comparações. A opção `--exigir-gpu` interrompe o programa se o TensorFlow detectar somente CPU.
+Abra outro terminal no mesmo servidor e acompanhe `watch -n 2 nvidia-smi`. Confira o PID do processo de treino e a memória dele. Os outros processos podem continuar ocupando a placa depois que o seu terminar. Em caso de falta de memória, repita com `--lote 2` e registre o valor para as comparações.
 
-### 4. Rodar o piloto completo
+### 4. Rodar a comparação completa no grupo 0
 
 ```bash
-python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --lote 8 --semente 42
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --tipos todos --lote 4 --semente 42
 ```
 
-Cada época percorre 4.500 lotes de treino e 2.475 de desenvolvimento com lote 8. O programa registra os segundos de treino e validação separadamente. Para estimar o tempo restante, some os tempos de uma época estabilizada e multiplique pelas épocas restantes da mesma fase. A primeira época inclui a preparação da rede. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
+Cada época percorre 9.000 lotes de treino e 4.950 de desenvolvimento com lote 4. Com pausa de 100 ms, as pausas sozinhas somam cerca de 23 minutos e 15 segundos por época. O programa registra os segundos de treino e validação separadamente. Para estimar o tempo restante, some os tempos de uma época estabilizada e multiplique pelas épocas restantes da mesma fase. A primeira época inclui a preparação da rede. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
+
+### Como comparar os sete mapas
+
+O comando com `--tipos todos` executa sete treinos independentes, um após o outro. Cada processo lê a coluna e a chave NPZ do tipo escolhido e começa com os pesos ImageNet. Os IDs, a divisão, os rótulos e a semente são os mesmos. Cada processo grava sua própria pasta com o modelo e as métricas. Quando o processo termina, o sistema libera o contexto de GPU antes de iniciar a próxima rede. Uma falha interrompe a fila e preserva os resultados anteriores.
+
+Para um único mapa, use `--tipos stft`. Para selecionar alguns, liste os nomes separados por espaços. Consulte `python -m experimentos.treinar_p1 --help` para ver os nomes aceitos. O treino padrão usa STFT. Com `--teste-rapido --tipos todos`, cada modelo passa pelas duas fases usando os mesmos 32 IDs. O teste rápido cobre uma amostra reduzida. Registre o EER de desenvolvimento do treino completo para comparar as entradas. Os testes externos continuam reservados.
 
 ## O que o programa aprende
 
-1. **Preparar a STFT.** Cada matriz de 224 × 224 tem um canal. O leitor coloca as frequências altas no topo e repete o canal três vezes. A entrada do modelo continua em 0–255. Dentro dele, o pré-processamento da ResNet aplica a transformação esperada pelos pesos ImageNet. [Documentação da ResNet](https://keras.io/api/applications/resnet/)
+1. **Preparar o mapa escolhido.** Cada matriz de 224 × 224 tem um canal. O leitor coloca as frequências altas no topo e repete o canal três vezes. A entrada do modelo continua em 0–255. Dentro dele, o pré-processamento da ResNet aplica a transformação esperada pelos pesos ImageNet. [Documentação da ResNet](https://keras.io/api/applications/resnet/)
 2. **Treinar a saída.** A ResNet50 começa congelada. Ela resume o mapa em 2.048 valores. Durante o treino, o dropout desativa aleatoriamente 30% dessas entradas. Uma camada aprende a dar um escore alto para replay. Usamos Adam com taxa 0,001 por até cinco épocas.
 3. **Compensar o desequilíbrio.** Para cada classe, usamos o peso `total / (2 × quantidade da classe)`. Uma gravação genuína recebe cerca de 5,56 e um replay recebe 0,56. Assim as duas classes têm o mesmo peso total na perda de treino. A validação mantém a distribuição original.
 4. **Ajustar a parte final.** Reabrimos a melhor época da primeira fase e liberamos o estágio `conv5`. As camadas de normalização por lote ficam congeladas. Adam usa taxa 0,00001 por até dez épocas. A ideia é adaptar filtros mais próximos da saída sem alterar de uma vez toda a rede pré-treinada. [Transferência no Keras](https://keras.io/guides/transfer_learning/)

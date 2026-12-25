@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Roteiro de apresentação](09-apresentacao.md)
 
-O conversor já gerou os mapas e o gerador de catálogos conferiu os caminhos no servidor de origem. Depois de transferir os pacotes, confira os [55.800 arquivos da primeira rodada](10-treino-p1.md#3-conferir-a-transferência-e-testar-com-32-arquivos-reais) antes do primeiro treino completo na GPU.
+O conversor já gerou os mapas e o gerador de catálogos conferiu os caminhos no servidor de origem. Depois de transferir os pacotes, confira os [55.800 arquivos da primeira rodada](10-treino-p1.md#3-conferir-a-transferência-e-testar-com-32-áudios-reais) antes do primeiro treino completo na GPU.
 
 ## O que precisa acompanhar o experimento
 
@@ -50,7 +50,7 @@ A opção `-k` evita substituir arquivos existentes. Use uma pasta de destino no
 
 ### Ajustar os caminhos sem editar os CSVs
 
-Copie [config.txt](../preparacao_dados/config.txt) para `preparacao_dados/saida/gpu.txt`. Esse arquivo ficará na pasta ignorada pelo Git. Ajuste a seção inicial, mantendo as demais seções se quiser reutilizá-las:
+Copie [gpu.exemplo.txt](../experimentos/gpu.exemplo.txt) para `preparacao_dados/saida/gpu.txt`. Esse arquivo ficará na pasta ignorada pelo Git. Ajuste a seção inicial e confira a [cota de memória da placa](10-treino-p1.md#como-compartilhar-a-placa) na seção `[gpu]`.
 
 ```ini
 [geral]

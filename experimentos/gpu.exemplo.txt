@@ -1,0 +1,16 @@
+# Copie para preparacao_dados/saida/gpu.txt e ajuste os caminhos e a cota permitida.
+[geral]
+# Pasta que contém stft/ e as demais representações extraídas.
+espectrogramas = ../../pibic-espectrogramas
+# Pasta dos CSVs originais, relativa ao gpu.txt.
+saida = .
+formato = npz
+tamanho = 224 224
+
+[gpu]
+# Índice entre as placas visíveis para o processo. Se só uma estiver visível, use 0.
+indice = 1
+# Teto de alocação do TensorFlow em GiB. Use ponto para frações, por exemplo 4.5.
+memoria_gib = 4
+# Pausa em milissegundos entre lotes de treino e validação. Use 0 para desativar.
+pausa_ms = 100
