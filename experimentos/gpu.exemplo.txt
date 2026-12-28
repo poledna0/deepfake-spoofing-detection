@@ -4,6 +4,8 @@
 espectrogramas = ../../pibic-espectrogramas
 # Pasta dos CSVs originais, relativa ao gpu.txt.
 saida = .
+# Pasta com protocolo e escores ASV do dev PA 2019 para o min t-DCF.
+asv_dev = asv-dev
 formato = npz
 tamanho = 224 224
 

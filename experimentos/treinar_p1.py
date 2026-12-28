@@ -14,6 +14,7 @@ import numpy as np
 
 from espectrogramas.representacoes import TIPOS
 from experimentos.dados_p1 import caminhos_npz, conferir_npz, ler_rodada, registros_acervo
+from experimentos.avaliador_2019 import SHA256, oficial, referencia_dev
 from experimentos.metricas import medir
 from preparacao_dados.carregamento import dataset_registros, ler_matriz
 from preparacao_dados.gerar_catalogos import PARTICOES, ler_configuracao
@@ -140,7 +141,7 @@ def pausa_lote(segundos, tempo_ativo_pct, pausa_ms):
     return max(pausa_ms / 1000, segundos * (100 - tempo_ativo_pct) / tempo_ativo_pct)
 
 
-def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms, tempo_ativo_pct):
+def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms, tempo_ativo_pct, taxas):
     """Uma única passagem pelo dev por época. O melhor EER vale para as duas fases."""
     classes = [r["classe"] for r in registros]
 
@@ -168,7 +169,9 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa
             fim_treino = perf_counter()
             limitar = pausa_ms or tempo_ativo_pct < 100
             escores = self.model.predict(dev, verbose=0, callbacks=[self] if limitar else []).reshape(-1)
-            metricas = medir(classes, escores)
+            metricas = medir(classes, escores, taxas)
+            if taxas is not None:
+                print(f"min t-DCF dev {metricas['min_tdcf']:.6f}", flush=True)
             linha = {
                 "fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas,
                 "segundos_treino": round(fim_treino - self.inicio, 3),
@@ -213,6 +216,15 @@ def versao_codigo():
 
 
 def treinar(args, raiz, pasta, dados):
+    oficial()
+    geral = ler_configuracao(args.config.resolve())["geral"]
+    pasta_asv = geral.get("asv_dev", "").strip()
+    referencia = None
+    if pasta_asv:
+        referencia = referencia_dev((args.config.resolve().parent / pasta_asv).resolve(), args.grupo)
+    elif not args.teste_rapido:
+        raise ValueError("Configure asv_dev na seção [geral] para calcular o min t-DCF do treino completo")
+
     import tensorflow as tf
 
     keras = tf.keras
@@ -248,6 +260,7 @@ def treinar(args, raiz, pasta, dados):
                 resumo.update(bloco)
         hashes[parte] = resumo.hexdigest()
     parametros = {
+        "avaliador_2019_sha256": SHA256, "asv_dev": referencia,
         **vars(args), "saida": destino.resolve(), "espectrogramas": raiz, "catalogos": pasta,
         "sha256": hashes, "pesos_classes": pesos, "fases": fases, "tensorflow": tf.__version__,
         "keras": keras.__version__, "gpus": [gpu.name for gpu in gpus],
@@ -256,7 +269,7 @@ def treinar(args, raiz, pasta, dados):
     }
     (destino / "config.json").write_text(json.dumps(parametros, indent=2, default=str), encoding="utf-8")
     selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido,
-                            args.pausa_ms, args.tempo_ativo_pct)
+                            args.pausa_ms, args.tempo_ativo_pct, referencia["taxas"] if referencia else None)
     modelo = criar_modelo(keras, tipo)
     for fase, epocas, taxa in fases:
         if epocas == 0:

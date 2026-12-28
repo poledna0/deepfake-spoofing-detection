@@ -36,6 +36,7 @@ Em `preparacao_dados/saida/gpu.txt`, indique a raiz que contém as pastas dos ma
 [geral]
 espectrogramas = ../../pibic-espectrogramas
 saida = .
+asv_dev = asv-dev
 formato = npz
 tamanho = 224 224
 
@@ -147,9 +148,16 @@ O programa cria uma pasta nova em `experimentos/saida/grupo_0/`. Os nomes começ
 
 ### Sentido dos escores e cálculo do erro
 
-A saída da rede é um número real antes da sigmoide. Quanto maior `logit_spoof`, maior a evidência de replay. Calculamos a curva ROC com replay como classe positiva. A AUC resume a ordenação dos exemplos. O EER de desenvolvimento interpola o cruzamento entre a taxa de genuínos rejeitados e a taxa de replays aceitos. Escores empatados entram juntos na curva. [Implementação das métricas](../experimentos/metricas.py)
+O classificador dá valores altos a ataques. O adaptador troca o sinal do logit para que o avaliador receba valores altos para gravações genuínas. A AUC continua usando replay como classe positiva. O EER de seleção e os EERs por condição usam `compute_eer` do ASVspoof 2019, que seleciona o ponto discreto de menor diferença entre as taxas de erro. Empates e curvas com poucos exemplos podem produzir resultados diferentes da interpolação usada antes. [Adaptador](../experimentos/avaliador_2019.py) · [Pacote oficial Python v1](https://www.asvspoof.org/index2019.html)
 
-Para a convenção de escore alto a favor de uma gravação genuína, gravamos também `escore_cm = -logit_spoof`. Essa coluna permite preparar os escores para as ferramentas do desafio. A avaliação final deve registrar o procedimento oficial de cálculo, inclusive como ele trata o ponto mais próximo do cruzamento. O min t-DCF depende também dos dados do reconhecimento de locutor. [Implementação do ASVspoof](https://github.com/asvspoof-challenge/2021/blob/main/eval-package/eval_metrics.py)
+O **min t-DCF normalizado** mede o custo mínimo de combinar o detector com um verificador de locutor fixo. Quanto menor, melhor. A cada época salvamos `min_tdcf` no histórico de desenvolvimento e mantemos o menor EER como critério de seleção. O resumo por condição traz EER e AUC. Para o treino completo, configure `asv_dev` na seção `[geral]` do arquivo local. O caminho é relativo ao arquivo de configuração e deve conter as duas entradas originais da distribuição ASVspoof 2019 PA.
+
+- `ASVspoof2019.PA.asv.dev.gi.trl.txt` da pasta de protocolos ASV.
+- `ASVspoof2019.PA.asv.dev.gi.trl.scores.txt` da pasta de escores ASV.
+
+O programa confere as duas somas SHA-256 e o alinhamento linha a linha das 41.040 tentativas ASV. A rodada exclui os mesmos nove códigos acústicos reservados da referência ASV e da validação do detector. As funções oficiais `compute_eer` e `obtain_asv_error_rates` fixam as taxas do verificador. A função `compute_tDCF` usa os custos do exemplo de 2019. O mínimo da curva é o valor reportado. Os resultados são do piloto filtrado de desenvolvimento. O protocolo do desafio completo usa outras listas. A avaliação de 2021 fica reservada para depois do fechamento das decisões.
+
+Rode `python -m experimentos.avaliador_2019` para baixar e conferir o pacote original antes de trabalhar sem internet. A primeira medição também faz essa preparação automaticamente. O arquivo fica em `experimentos/saida/tdcf2019.zip`. O teste de regressão usa o exemplo incluído no próprio pacote (EER de 4,670108% e min t-DCF de 0,110498). Esses números são da demonstração distribuída pelos organizadores. O teste sintético local sem ASV calcula somente EER e AUC.
 
 ## Conferir a implementação sem transferir os NPZs
 
