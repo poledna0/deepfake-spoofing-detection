@@ -35,12 +35,13 @@ def argumentos(argv=None):
     modos.add_argument("--conferir-acervo", action="store_true", help="Conferir as quatro partições completas, incluindo extras")
     parser.add_argument("--tipos", nargs="+", choices=(*TIPOS, "todos"),
                         help="Mapas a treinar ou conferir. Use todos para os sete")
-    modos.add_argument("--teste-rapido", action="store_true", help="16 áudios por partição, uma época por fase")
+    modos.add_argument("--teste-rapido", action="store_true", help="Pelo menos um lote por partição, uma época por fase")
     parser.add_argument("--exigir-gpu", action="store_true", help="Interromper se o TensorFlow só encontrar CPU")
     parser.add_argument("--cpu", action="store_true", help="Ignorar a seção [gpu] e usar somente CPU")
     args = parser.parse_args(argv)
     args.gpu = args.memoria_gpu_mib = None
     args.pausa_ms = 0
+    args.tempo_ativo_pct = 100
     if not (args.cpu or args.conferir or args.conferir_npz or args.conferir_acervo):
         config = ler_configuracao(args.config)
         if "gpu" in config:
@@ -48,6 +49,9 @@ def argumentos(argv=None):
             args.gpu = gpu.getint("indice", -1)
             gib = gpu.getfloat("memoria_gib", 0)
             args.pausa_ms = gpu.getint("pausa_ms", 0)
+            args.tempo_ativo_pct = gpu.getint("tempo_ativo_pct", 100)
+            if not 1 <= args.tempo_ativo_pct <= 100:
+                parser.error("tempo_ativo_pct precisa estar entre 1 e 100")
             if args.gpu < 0 or not np.isfinite(gib) or gib < 1 / 1024 or args.pausa_ms < 0:
                 parser.error("Em [gpu] informe indice >= 0, memoria_gib positiva e pausa_ms >= 0")
             args.memoria_gpu_mib = int(gib * 1024)
@@ -64,6 +68,8 @@ def argumentos(argv=None):
     if not 0 <= args.semente < 2**32:
         parser.error("A semente precisa estar entre 0 e 4294967295")
     if args.teste_rapido:
+        if args.lote > 7200:
+            parser.error("Teste rápido limitado a 3.600 gravações por classe")
         args.epocas_cabeca = args.epocas_ajuste = 1
     return args
 
@@ -129,20 +135,28 @@ def resumir_condicoes(destino, registros, escores):
     return {"eer_medio_condicoes": float(np.mean(erros)), "desvio_eer_condicoes": float(np.std(erros))}
 
 
-def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms):
+def pausa_lote(segundos, tempo_ativo_pct, pausa_ms):
+    """Alterna tempo de trabalho e descanso do processo, respeitando a pausa mínima."""
+    return max(pausa_ms / 1000, segundos * (100 - tempo_ativo_pct) / tempo_ativo_pct)
+
+
+def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms, tempo_ativo_pct):
     """Uma única passagem pelo dev por época. O melhor EER vale para as duas fases."""
     classes = [r["classe"] for r in registros]
 
     class Selecao(keras.callbacks.Callback):
         melhor = None
 
-        def on_train_batch_end(self, batch, logs=None):
-            if pausa_ms:
-                sleep(pausa_ms / 1000)
+        def on_train_batch_begin(self, batch, logs=None):
+            self.inicio_lote = perf_counter()
 
-        def on_predict_batch_end(self, batch, logs=None):
-            if pausa_ms:
-                sleep(pausa_ms / 1000)
+        def on_train_batch_end(self, batch, logs=None):
+            pausa = pausa_lote(perf_counter() - self.inicio_lote, tempo_ativo_pct, pausa_ms)
+            if pausa:
+                sleep(pausa)
+
+        on_predict_batch_begin = on_train_batch_begin
+        on_predict_batch_end = on_train_batch_end
 
         def on_epoch_begin(self, epoch, logs=None):
             self.inicio = perf_counter()
@@ -152,7 +166,8 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa
 
         def on_epoch_end(self, epoch, logs=None):
             fim_treino = perf_counter()
-            escores = self.model.predict(dev, verbose=0, callbacks=[self] if pausa_ms else []).reshape(-1)
+            limitar = pausa_ms or tempo_ativo_pct < 100
+            escores = self.model.predict(dev, verbose=0, callbacks=[self] if limitar else []).reshape(-1)
             metricas = medir(classes, escores)
             linha = {
                 "fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas,
@@ -202,6 +217,8 @@ def treinar(args, raiz, pasta, dados):
 
     keras = tf.keras
     gpus = configurar_gpu(tf.config, args.gpu, args.memoria_gpu_mib)
+    if gpus:
+        print(f"Tempo ativo alvo por lote: {args.tempo_ativo_pct}% | pausa mínima: {args.pausa_ms} ms", flush=True)
     tipo, = args.tipos
     print(f"Dispositivos GPU: {gpus or 'nenhum, execução em CPU'}")
     keras.utils.set_random_seed(args.semente)
@@ -239,7 +256,7 @@ def treinar(args, raiz, pasta, dados):
     }
     (destino / "config.json").write_text(json.dumps(parametros, indent=2, default=str), encoding="utf-8")
     selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido,
-                            args.pausa_ms)
+                            args.pausa_ms, args.tempo_ativo_pct)
     modelo = criar_modelo(keras, tipo)
     for fase, epocas, taxa in fases:
         if epocas == 0:
@@ -302,7 +319,7 @@ def main():
     if len(args.tipos) > 1 and not args.conferir:
         treinar_sequencia(args)
         return
-    raiz, pasta, dados = ler_rodada(config, args.grupo, args.teste_rapido, args.semente, args.tipos)
+    raiz, pasta, dados = ler_rodada(config, args.grupo, args.teste_rapido, args.semente, args.tipos, args.lote)
     if args.conferir:
         print(f"CSVs do grupo {args.grupo} conferidos. Raiz configurada para os NPZs: {raiz}")
         return

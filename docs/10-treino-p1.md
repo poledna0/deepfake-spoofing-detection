@@ -40,16 +40,17 @@ formato = npz
 tamanho = 224 224
 
 [gpu]
-indice = 1
-memoria_gib = 4
-pausa_ms = 100
+indice = 0
+memoria_gib = 10
+tempo_ativo_pct = 70
+pausa_ms = 0
 ```
 
 Os caminhos relativos partem da pasta do `gpu.txt`. Se os NPZs estiverem em outro volume, coloque o caminho absoluto em `espectrogramas`. O treinador acrescenta `p1/grupo_0` à pasta de catálogos automaticamente.
 
 ### Como compartilhar a placa
 
-O exemplo usa uma única placa e limita a alocação do TensorFlow a **4 GiB** (4.096 MiB). O driver e o contexto CUDA também consomem memória. Deixe margem entre o limite e a memória livre. Se o limite impedir o ajuste, diminua o lote para 2 antes de negociar uma cota maior. Sem a seção `[gpu]`, a execução usa CPU. Com `--exigir-gpu`, o programa interrompe a execução se faltar a configuração ou a placa. [Limites de memória no TensorFlow](https://www.tensorflow.org/guide/gpu)
+O exemplo usa uma única placa e limita a alocação do TensorFlow a **10 GiB** (10.240 MiB). O driver e o contexto CUDA também consomem memória. Deixe margem entre o limite e a memória livre. Se o limite impedir o ajuste, diminua o lote para 16 ou 8 antes de negociar uma cota maior. Sem a seção `[gpu]`, a execução usa CPU. Com `--exigir-gpu`, o programa interrompe a execução se faltar a configuração ou a placa. [Limites de memória no TensorFlow](https://www.tensorflow.org/guide/gpu)
 
 O índice começa em zero na lista visível ao processo. Se o agendador já reservou uma placa e tornou só ela visível, use `indice = 0`. Em uma sessão com as duas placas disponíveis, confira os identificadores antes do teste. [Ordem dos dispositivos CUDA](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html)
 
@@ -58,7 +59,7 @@ nvidia-smi --query-gpu=index,uuid,name,memory.free,utilization.gpu --format=csv
 echo "${CUDA_VISIBLE_DEVICES-todas as placas disponíveis na sessão}"
 ```
 
-O valor `pausa_ms = 100` faz o programa aguardar 0,1 segundo a cada lote de treino e de validação. Aumentar a pausa reduz o ritmo, com picos de utilização ainda possíveis. A porcentagem de GPU ocupada varia com a carga. Uma cota de processamento depende da infraestrutura do laboratório. [Recursos de compartilhamento da NVIDIA](https://docs.nvidia.com/deploy/mps/latest/appendix-environment-variables.html)
+Com `tempo_ativo_pct = 70`, um lote que levou 70 ms recebe 30 ms de descanso antes do próximo. A pausa vale para treino e validação. O programa mede o tempo do lote inteiro, incluindo leitura e processamento na CPU. O uso instantâneo em `nvidia-smi` pode chegar a 100%. Para uma cota de processamento no hardware, consulte a administração do laboratório. A opção `pausa_ms` define uma pausa mínima adicional à regra de proporção, usando o maior dos dois tempos. Configurações antigas sem `tempo_ativo_pct` mantêm a pausa fixa. [Recursos da NVIDIA](https://docs.nvidia.com/deploy/mps/latest/appendix-environment-variables.html)
 
 ### 2. Preparar o Python e validar a divisão
 
@@ -75,7 +76,7 @@ python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grup
 
 O último comando confere os CSVs mesmo em uma máquina sem os espectrogramas. Verifica os 18 códigos esperados, as contagens por classe em cada código, os rótulos, a correspondência entre ID e caminho e a separação de gravações e locutores. A saída esperada é **36.000** para train e **19.800** para dev. Se o grupo já foi gerado, pode pular o comando `dividir_condicoes`.
 
-### 3. Conferir a transferência e testar com 32 áudios reais
+### 3. Conferir a transferência e testar com 64 áudios reais
 
 Antes de comparar as sete entradas, confira os **390.600 NPZs** correspondentes a 55.800 áudios de treino e desenvolvimento. O programa abre cada arquivo e confere a chave do tipo escolhido, o formato `uint8` e as dimensões de 224 × 224. A conferência usa CPU.
 
@@ -98,26 +99,26 @@ Há 22.626 áudios de 2019 fora do protocolo CM. O programa usa as listas `*_sem
 Em seguida, execute o teste rápido na GPU.
 
 ```bash
-python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --tipos stft --teste-rapido --exigir-gpu --lote 4
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --tipos stft --teste-rapido --exigir-gpu --lote 32
 ```
 
-Na primeira execução, o Keras baixa os pesos ImageNet da ResNet50. O teste sorteia oito exemplos de cada classe por partição e executa uma época por fase. Confira se aparecem as fases `cabeca` e `ajuste` e se o programa salva `melhor.keras`. As métricas dessa amostra servem apenas para conferir o funcionamento. A conferência de tipo, chave e dimensões acontece ao abrir cada NPZ. Um arquivo ausente ou incompatível interrompe a execução.
+Na primeira execução, o Keras baixa os pesos ImageNet da ResNet50. O teste sorteia 16 exemplos de cada classe por partição e executa uma época por fase. Confira se aparecem as fases `cabeca` e `ajuste` e se o programa salva `melhor.keras`. As métricas dessa amostra servem apenas para conferir o funcionamento. A conferência de tipo, chave e dimensões acontece ao abrir cada NPZ. Um arquivo ausente ou incompatível interrompe a execução.
 
-Abra outro terminal no mesmo servidor e acompanhe `watch -n 2 nvidia-smi`. Confira o PID do processo de treino e a memória dele. Os outros processos podem continuar ocupando a placa depois que o seu terminar. Em caso de falta de memória, repita com `--lote 2` e registre o valor para as comparações.
+Abra outro terminal no mesmo servidor e acompanhe `watch -n 2 nvidia-smi`. Confira o PID do processo de treino e a memória dele. Os outros processos podem continuar ocupando a placa depois que o seu terminar. Em caso de falta de memória, repita com `--lote 16` e registre o valor para as comparações.
 
 ### 4. Rodar a comparação completa no grupo 0
 
 ```bash
-python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --tipos todos --lote 4 --semente 42
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --exigir-gpu --tipos todos --lote 32 --semente 42
 ```
 
-Cada época percorre 9.000 lotes de treino e 4.950 de desenvolvimento com lote 4. Com pausa de 100 ms, as pausas sozinhas somam cerca de 23 minutos e 15 segundos por época. O programa registra os segundos de treino e validação separadamente. Para estimar o tempo restante, some os tempos de uma época estabilizada e multiplique pelas épocas restantes da mesma fase. A primeira época inclui a preparação da rede. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
+Cada época percorre 1.125 lotes de treino e 619 de desenvolvimento com lote 32. O último lote de desenvolvimento tem 24 áudios. O programa registra os segundos de treino e validação separadamente. Para estimar o tempo restante, some os tempos de uma época estabilizada e multiplique pelas épocas restantes da mesma fase. A primeira época inclui a preparação da rede. O ajuste libera mais pesos e pode levar mais tempo. A parada antecipada pode reduzir o número de épocas.
 
 ### Como comparar os sete mapas
 
 O comando com `--tipos todos` executa sete treinos independentes, um após o outro. Cada processo lê a coluna e a chave NPZ do tipo escolhido e começa com os pesos ImageNet. Os IDs, a divisão, os rótulos e a semente são os mesmos. Cada processo grava sua própria pasta com o modelo e as métricas. Quando o processo termina, o sistema libera o contexto de GPU antes de iniciar a próxima rede. Uma falha interrompe a fila e preserva os resultados anteriores.
 
-Para um único mapa, use `--tipos stft`. Para selecionar alguns, liste os nomes separados por espaços. Consulte `python -m experimentos.treinar_p1 --help` para ver os nomes aceitos. O treino padrão usa STFT. Com `--teste-rapido --tipos todos`, cada modelo passa pelas duas fases usando os mesmos 32 IDs. O teste rápido cobre uma amostra reduzida. Registre o EER de desenvolvimento do treino completo para comparar as entradas. Os testes externos continuam reservados.
+Para um único mapa, use `--tipos stft`. Para selecionar alguns, liste os nomes separados por espaços. Consulte `python -m experimentos.treinar_p1 --help` para ver os nomes aceitos. O treino padrão usa STFT. Com `--teste-rapido --tipos todos`, cada modelo passa pelas duas fases usando os mesmos 64 IDs com lote 32. O teste rápido cobre uma amostra reduzida. Registre o EER de desenvolvimento do treino completo para comparar as entradas. Os testes externos continuam reservados.
 
 ## O que o programa aprende
 

@@ -6,10 +6,29 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from espectrogramas.representacoes import TIPOS
-from experimentos.treinar_p1 import argumentos, configurar_gpu, treinar_sequencia
+from experimentos.treinar_p1 import argumentos, configurar_gpu, pausa_lote, treinar_sequencia
 
 
 class TesteExecucao(unittest.TestCase):
+    def test_pausa_proporcional_e_minimo(self):
+        self.assertAlmostEqual(pausa_lote(0.070, 70, 0), 0.030)
+        self.assertAlmostEqual(pausa_lote(0.070, 70, 50), 0.050)
+        self.assertEqual(pausa_lote(0.070, 100, 0), 0)
+
+    def test_cota_do_piloto(self):
+        caminho = Path(__file__).with_name("gpu.exemplo.txt")
+        args = argumentos(["--config", str(caminho), "--exigir-gpu", "--lote", "32"])
+        self.assertEqual((args.memoria_gpu_mib, args.tempo_ativo_pct, args.lote), (10240, 70, 32))
+
+    def test_recusa_percentual_invalido(self):
+        with TemporaryDirectory() as pasta:
+            caminho = Path(pasta) / "gpu.txt"
+            for valor in (0, 101):
+                caminho.write_text(f"[gpu]\nindice = 0\nmemoria_gib = 10\ntempo_ativo_pct = {valor}\n",
+                                   encoding="utf-8")
+                with patch("sys.stderr"), self.assertRaises(SystemExit):
+                    argumentos(["--config", str(caminho)])
+
     def test_cpu_por_padrao(self):
         config = Mock()
         self.assertEqual(configurar_gpu(config, None, None), [])

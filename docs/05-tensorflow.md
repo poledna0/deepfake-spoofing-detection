@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Roteiro de apresentação](09-apresentacao.md)
 
-O conversor já gerou os mapas e o gerador de catálogos conferiu os caminhos no servidor de origem. Depois de transferir os pacotes, confira os [55.800 arquivos da primeira rodada](10-treino-p1.md#3-conferir-a-transferência-e-testar-com-32-áudios-reais) antes do primeiro treino completo na GPU.
+O conversor já gerou os mapas e o gerador de catálogos conferiu os caminhos no servidor de origem. Depois de transferir os pacotes, confira os [55.800 arquivos da primeira rodada](10-treino-p1.md#3-conferir-a-transferência-e-testar-com-64-áudios-reais) antes do primeiro treino completo na GPU.
 
 ## O que precisa acompanhar o experimento
 

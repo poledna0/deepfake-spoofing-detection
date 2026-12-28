@@ -99,7 +99,7 @@ def caminhos_npz(config):
     return raiz, resolver(geral["saida"], config)
 
 
-def ler_rodada(config, grupo, teste_rapido=False, semente=42, tipos=("stft",)):
+def ler_rodada(config, grupo, teste_rapido=False, semente=42, tipos=("stft",), lote=8):
     raiz, pasta = caminhos_npz(config)
     pasta = pasta / "p1" / f"grupo_{grupo}"
     esperadas = {c for c in CONDICOES if grupo_acustico(c) != grupo}
@@ -139,7 +139,7 @@ def ler_rodada(config, grupo, teste_rapido=False, semente=42, tipos=("stft",)):
         if teste_rapido:
             sorteio = random.Random(semente)
             registros = [r for classe in (0, 1) for r in
-                         sorteio.sample([r for r in registros if r["classe"] == classe], 8)]
+                         sorteio.sample([r for r in registros if r["classe"] == classe], max(8, (lote + 1) // 2))]
         dados[parte] = registros
         genuinos = sum(r["classe"] == 0 for r in registros)
         print(f"{parte}: {len(registros)} áudios ({genuinos} genuínos, {len(registros)-genuinos} replays)")
