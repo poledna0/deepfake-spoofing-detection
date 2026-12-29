@@ -123,6 +123,18 @@ Para um único mapa, use `--tipos stft`. Para selecionar alguns, liste os nomes 
 
 ## O que o programa aprende
 
+### Rodada com ajuste completo
+
+A primeira rodada liberou somente o bloco conv5 da ResNet50. Para investigar a diferença em relação aos modelos antigos, a segunda configuração libera todas as convoluções, mantém as camadas BatchNormalization congeladas e permite até 40 épocas de ajuste. Ela mantém os mesmos IDs do grupo 0, a semente 42 e as métricas oficiais. A taxa começa em 0,00003 e cai pela metade após três épocas sem melhora no EER de desenvolvimento. Dez épocas sem melhora encerram a fase. O primeiro treino usa CQT, depois os demais tipos.
+
+```bash
+python -m experimentos.treinar_p1 --config preparacao_dados/saida/gpu.txt --grupo 0 --tipos cqt --exigir-gpu --lote 32 --ajuste completo --taxa-ajuste 0.00003 --epocas-ajuste 40 --paciencia 10 --saida experimentos/saida/grupo_0/ajuste-completo-cqt
+```
+
+Use pastas novas para preservar a rodada inicial. O maior orçamento e a adaptação das convoluções podem melhorar a validação, com aumento do custo e da memória. O teste rápido precisa passar com lote 32 antes do treino completo. O arquivo selecionado continua sendo o de menor EER das duas fases. Se uma nova configuração perder para a referência, registre a comparação e mantenha a referência como candidata. Comparar escolhas de arquitetura ou entrada usando somente desenvolvimento. A avaliação de teste requer congelar essas escolhas.
+
+O teste local `python -m experimentos.testar_fluxo --ajuste completo` exercita as duas fases, o salvamento e a reprodução dos escores com matrizes sintéticas.
+
 1. **Preparar o mapa escolhido.** Cada matriz de 224 × 224 tem um canal. O leitor coloca as frequências altas no topo e repete o canal três vezes. A entrada do modelo continua em 0–255. Dentro dele, o pré-processamento da ResNet aplica a transformação esperada pelos pesos ImageNet. [Documentação da ResNet](https://keras.io/api/applications/resnet/)
 2. **Treinar a saída.** A ResNet50 começa congelada. Ela resume o mapa em 2.048 valores. Durante o treino, o dropout desativa aleatoriamente 30% dessas entradas. Uma camada aprende a dar um escore alto para replay. Usamos Adam com taxa 0,001 por até cinco épocas.
 3. **Compensar o desequilíbrio.** Para cada classe, usamos o peso `total / (2 × quantidade da classe)`. Uma gravação genuína recebe cerca de 5,56 e um replay recebe 0,56. Assim as duas classes têm o mesmo peso total na perda de treino. A validação mantém a distribuição original.

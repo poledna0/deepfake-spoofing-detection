@@ -1,6 +1,7 @@
 """Exercita as duas fases em CPU com os CSVs locais e 32 matrizes sintéticas."""
 
 import csv
+import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,10 +15,14 @@ from preparacao_dados.carregamento import dataset_registros
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ajuste", choices=("conv5", "completo"), default="conv5")
+    modo = parser.parse_args()
     import tensorflow as tf
 
     args = argumentos(["--teste-rapido", "--lote", "4", "--cpu", "--tipos", "logmel"])
     args.pausa_ms = 1
+    args.ajuste = modo.ajuste
     tipo, = args.tipos
     _, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente, args.tipos)
     rng = np.random.default_rng(42)

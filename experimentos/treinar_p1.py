@@ -29,6 +29,8 @@ def argumentos(argv=None):
     parser.add_argument("--epocas-cabeca", type=int, default=5)
     parser.add_argument("--epocas-ajuste", type=int, default=10)
     parser.add_argument("--paciencia", type=int, default=3, help="Épocas sem melhora por fase")
+    parser.add_argument("--ajuste", choices=("conv5", "completo"), default="conv5")
+    parser.add_argument("--taxa-ajuste", type=float, default=1e-5)
     parser.add_argument("--saida", type=Path, help="Pasta nova para esta execução")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--conferir", action="store_true", help="Validar somente os CSVs")
@@ -66,6 +68,8 @@ def argumentos(argv=None):
         args.tipos = TIPOS if args.tipos == ["todos"] else tuple(dict.fromkeys(args.tipos))
     if min(args.lote, args.epocas_cabeca, args.paciencia) < 1 or args.epocas_ajuste < 0:
         parser.error("Use valores positivos. Apenas --epocas-ajuste aceita zero.")
+    if not np.isfinite(args.taxa_ajuste) or args.taxa_ajuste <= 0:
+        parser.error("Informe uma taxa de ajuste positiva e finita")
     if not 0 <= args.semente < 2**32:
         parser.error("A semente precisa estar entre 0 e 4294967295")
     if args.teste_rapido:
@@ -101,11 +105,11 @@ def criar_modelo(keras, tipo):
     return keras.Model(entrada, saida, name=f"{tipo}_resnet50")
 
 
-def liberar_ajuste(modelo, keras):
+def liberar_ajuste(modelo, keras, ajuste="conv5"):
     base = modelo.get_layer("resnet50")
     base.trainable = True
     for camada in base.layers:
-        camada.trainable = (camada.name.startswith("conv5_")
+        camada.trainable = ((ajuste == "completo" or camada.name.startswith("conv5_"))
                             and not isinstance(camada, keras.layers.BatchNormalization))
     if not base.trainable_weights:
         raise RuntimeError("Nenhum peso do estágio conv5 foi liberado")
@@ -170,6 +174,7 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa
             limitar = pausa_ms or tempo_ativo_pct < 100
             escores = self.model.predict(dev, verbose=0, callbacks=[self] if limitar else []).reshape(-1)
             metricas = medir(classes, escores, taxas)
+            logs["val_eer"] = metricas["eer"]
             if taxas is not None:
                 print(f"min t-DCF dev {metricas['min_tdcf']:.6f}", flush=True)
             linha = {
@@ -246,7 +251,7 @@ def treinar(args, raiz, pasta, dados):
 
     contagens = np.bincount([r["classe"] for r in dados["train"]])
     pesos = {i: float(contagens.sum() / (2 * n)) for i, n in enumerate(contagens)}
-    fases = [("cabeca", args.epocas_cabeca, 1e-3), ("ajuste", args.epocas_ajuste, 1e-5)]
+    fases = [("cabeca", args.epocas_cabeca, 1e-3), ("ajuste", args.epocas_ajuste, args.taxa_ajuste)]
     modo = "teste" if args.teste_rapido else "treino"
     destino = args.saida or Path("experimentos/saida") / f"grupo_{args.grupo}" / datetime.now().strftime(
         f"{modo}_{tipo}_%Y%m%d_%H%M%S")
@@ -276,13 +281,17 @@ def treinar(args, raiz, pasta, dados):
             continue
         if fase == "ajuste":
             modelo.load_weights(destino / "melhor.keras")
-            liberar_ajuste(modelo, keras)
+            liberar_ajuste(modelo, keras, args.ajuste)
         modelo.compile(optimizer=keras.optimizers.Adam(learning_rate=taxa, clipnorm=1.0),
                        loss=keras.losses.BinaryCrossentropy(from_logits=True), jit_compile=False)
         selecao.fase = fase
         print(f"Fase {fase} | taxa {taxa} | pesos das classes {pesos}", flush=True)
+        callbacks = [keras.callbacks.TerminateOnNaN(), selecao]
+        if fase == "ajuste" and args.ajuste == "completo":
+            callbacks.append(keras.callbacks.ReduceLROnPlateau(
+                monitor="val_eer", mode="min", factor=0.5, patience=3, min_lr=1e-7, verbose=1))
         modelo.fit(datasets["train"], epochs=epocas, class_weight=pesos, shuffle=False,
-                   callbacks=[keras.callbacks.TerminateOnNaN(), selecao], verbose="auto")
+                   callbacks=callbacks, verbose="auto")
     print(f"Melhor EER de desenvolvimento: {selecao.melhor['eer']:.3%} | {destino}")
     if args.teste_rapido:
         print("Teste de funcionamento com amostra reduzida. Descarte as métricas para a pesquisa.")
@@ -295,7 +304,8 @@ def treinar_sequencia(args):
         f"{modo}_serie_%Y%m%d_%H%M%S")
     destino.mkdir(parents=True, exist_ok=False)
     comuns = [sys.executable, "-m", "experimentos.treinar_p1", "--config", str(args.config)]
-    for chave in ("grupo", "lote", "semente", "epocas_cabeca", "epocas_ajuste", "paciencia"):
+    for chave in ("grupo", "lote", "semente", "epocas_cabeca", "epocas_ajuste", "paciencia",
+                  "ajuste", "taxa_ajuste"):
         valor = getattr(args, chave)
         if valor is not None:
             comuns.extend(["--" + chave.replace("_", "-"), str(valor)])
