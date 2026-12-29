@@ -87,7 +87,7 @@ Para o catálogo atual, o primeiro ID é `PA_T_0000001`, com rótulo `bonafide`.
 
 ### O que já foi testado localmente
 
-Com o FLAC de exemplo `PA_E_1000001`, o conversor gravou uma STFT e um Log-Mel de teste sem falhas. Abrimos os dois com `ler_matriz` e conferimos a forma `(224, 224, 3)`. Isso exercita a leitura NumPy e a preparação dos canais. Ainda falta testar o lote completo com TensorFlow nos NPZs transferidos para a máquina de treino.
+Com o FLAC de exemplo `PA_E_1000001`, o conversor gravou uma STFT e um Log-Mel de teste sem falhas. Abrimos os dois com `ler_matriz` e conferimos a forma `(224, 224, 3)`. Isso exercita a leitura NumPy e a preparação dos canais. A execução com dados reais no serra2 já completou a primeira rodada dos sete mapas. Os [resultados do piloto](11-resultados-piloto.md) registram as métricas.
 
 ## Teste de carregamento no TensorFlow
 

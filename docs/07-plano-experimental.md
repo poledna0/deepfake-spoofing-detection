@@ -15,7 +15,9 @@
 
 **Regra para todas as etapas:** só os dados simulados de 2019 podem orientar treino e escolhas. Avaliar todos os sistemas predeterminados no PA 2021 depois de fechar P1 a P4. O resultado externo mede transferência. Se a melhor arquitetura em 2019 perder a liderança em 2021, registraremos essa mudança de ordem sem refazer a seleção.
 
-## Etapa atual — primeiro treino piloto da P1
+## Etapa atual — comparação das representações e ajuste da P1
+
+A segunda rodada usa ajuste completo. A CQT terminou com EER de 1,87% em desenvolvimento. Consulte a [comparação com a primeira rodada](11-resultados-piloto.md) antes de interpretar a generalização.
 
 **Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. A primeira rodada usa o grupo 0 como reserva piloto. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
 
@@ -30,11 +32,11 @@
 - [x] Gerar e conferir três rodadas piloto de reserva de combinações acústicas em 2019.
 - [x] Implementar o [treino individual com STFT e ResNet50](10-treino-p1.md) e verificar as duas fases em CPU com matrizes sintéticas.
 - [ ] Confirmar com o orientador o protocolo definitivo de reserva de salas, combinações acústicas e níveis de dificuldade.
-- [ ] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
-- [ ] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
-- [ ] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
+- [x] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
+- [x] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
+- [x] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
 
-Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. O passo de transferência em aberto refere-se à máquina de treino.
+Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. Os pacotes já foram transferidos ao serra2, e a primeira rodada dos sete modelos terminou em 29/12/2026. Os resultados estão no [registro do piloto](11-resultados-piloto.md).
 
 | Partição | Registros CM | FLACs sem registro CM |
 | --- | ---: | ---: |

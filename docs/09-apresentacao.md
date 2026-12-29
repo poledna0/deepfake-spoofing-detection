@@ -64,7 +64,7 @@ Use o [exemplo dos três escores fictícios](06-modelos-e-metricas.md) para ilus
 
 **Mostre:** os próximos passos. Marque “acesso solicitado” ao lado de PA Real 2019 e “teste externo reservado” ao lado de PA 2021.
 
-> Até aqui concluímos a preparação e a análise descritiva. Já conferimos três divisões piloto nos CSVs. Agora queremos validar o desenho com o orientador, testar a leitura na máquina de treino e medir o primeiro erro com STFT e ResNet50. Queremos definir agora qual teste traduz melhor o objetivo do projeto: uma combinação inédita ou um nível acústico inteiro que o modelo nunca viu?
+> Concluímos a preparação, as três divisões piloto e o primeiro treino dos sete mapas. Com a mesma ResNet50 e o grupo 0, a CQT teve EER de 4,33%. Liberando todas as convoluções e ampliando o ajuste, chegou a 1,87%. Esses números são da validação. Ainda precisamos escolher as configurações e medir a generalização nas combinações acústicas reservadas. [Resultados e explicação do treino](11-resultados-piloto.md)
 
 **Para sair da reunião com uma decisão:** registrar quais dados serão excluídos de cada rodada, qual será o critério de seleção em desenvolvimento e quando a avaliação externa será aberta. [Exemplo de divisão](07-plano-experimental.md#como-separar-condições-antes-do-treino)
 
@@ -127,7 +127,7 @@ Compare conjuntos com o mesmo número de redes, orçamento de dados e regra de f
 <details>
 <summary>Quantos arquivos realmente foram validados?</summary>
 
-Foram conferidos os caminhos e tamanhos dos sete mapas de todos os registros CM. A abertura e a checagem de chave, tipo e forma abrangeram dez gravações por partição. Já a leitura em lote com TensorFlow na máquina de destino é uma verificação pendente.
+Foram conferidos os caminhos e tamanhos dos sete mapas de todos os registros CM. A abertura e a checagem de chave, tipo e forma abrangeram dez gravações por partição. No serra2, os 390.600 NPZs usados na rodada de treino e desenvolvimento dos sete tipos foram abertos sem falhas, e os sete treinos da primeira rodada concluíram. A extração e as verificações ficam registradas junto aos arquivos no servidor.
 </details>
 
 <details>

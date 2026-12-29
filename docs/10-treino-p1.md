@@ -4,6 +4,8 @@
 
 **Pergunta deste piloto.** Quando apresentamos uma gravação de outra pessoa, em uma combinação acústica usada no treino, a rede consegue distinguir a voz genuína de uma reprodução? Essa primeira medida servirá de referência para investigar o que acontece quando mudamos também a acústica.
 
+Os [resultados medidos](11-resultados-piloto.md) mostram as duas configurações e explicam o checkpoint, a parada antecipada e a redução da taxa.
+
 ## O que entra na rede
 
 Imagine uma linha do CSV. O programa usa a coluna do mapa escolhido para abrir uma matriz e `classe` para conferir a resposta durante o aprendizado. O ID permite descobrir depois qual gravação produziu cada escore. Locutor, condição acústica e tipo de ataque entram nas conferências e nos relatórios. A rede recebe somente a imagem.

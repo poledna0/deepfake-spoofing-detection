@@ -2,7 +2,7 @@
 
 **Uma gravação da voz certa pode enganar um sistema de reconhecimento de locutor?** Nosso projeto investiga se um detector consegue reconhecer a reprodução de uma gravação mesmo quando mudam a sala, o microfone e o aparelho de reprodução.
 
-Se você apresentar hoje, mostre a preparação dos dados e a análise das condições de 2019. A comparação entre redes e a mistura de especialistas são os experimentos que vêm a seguir. Ainda precisamos medir o erro dos modelos.
+Para apresentar o andamento, mostre a preparação dos dados, a primeira comparação dos sete mapas e a melhora da CQT com ajuste completo. O [registro dos resultados](11-resultados-piloto.md) explica o protocolo, os números e o que ainda falta medir.
 
 ## O que o orientador pediu e onde entra a nossa ideia
 
@@ -24,6 +24,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Discutir os artigos | [08 · Literatura](08-literatura.md) | Como distinguir resultados publicados de hipóteses do projeto. |
 | Ensaiar a apresentação | [09 · Roteiro e perguntas](09-apresentacao.md) | Como contar a pesquisa em cinco minutos e responder às perguntas da banca. |
 | Rodar a P1 | [10 · Treino com GPU compartilhada](10-treino-p1.md) | Como conferir os sete tipos de NPZ, limitar a memória da GPU e comparar uma ResNet50 por representação. |
+| Apresentar os resultados medidos | [11 · Resultados do piloto](11-resultados-piloto.md) | O que mudou na CQT, como o checkpoint foi escolhido e quais conclusões ainda dependem dos testes reservados. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 
@@ -49,11 +50,11 @@ flowchart TD
     B -->|Caminhos conferidos| D
     D --> E[Análise de condições, ataques e locutores]
     D --> F[Leitura de um tipo de NPZ por lote]
-    F -.-> G[Próximo experimento: STFT e ResNet50]
+    F --> G[ResNet50 com os sete mapas]
     G -.-> H[Escores por áudio e EER por condição]
 ```
 
-A seta tracejada indica trabalho planejado. O carregador já existe e o teste com os dados no servidor de treino está pendente. O exemplo de uma gravação aparece nos capítulos 04 e 05 para que você consiga conferir o caminho no próprio CSV.
+O carregador e a primeira rodada dos sete mapas já foram executados no servidor de treino. O exemplo de uma gravação aparece nos capítulos 04 e 05 para que você consiga conferir o caminho no próprio CSV.
 
 ## Onde está cada parte do código
 
