@@ -75,3 +75,5 @@ O PA Real 2019 permanece registrado como acesso solicitado. O PA 2021 será aval
 ## 8. Compara??o controlada de canais
 
 Em 30/12/2026, o usu?rio pediu comparar a mesma arquitetura com um canal cinza e tr?s c?pias do cinza. Foram definidos dois protocolos ResNet50, com semente 42 e sete mapas cada. Os pesos ImageNet s?o preservados, com soma dos kernels de entrada no bra?o de um canal e centraliza??o comum nos dois. O [protocolo completo](../experimentos/p1_canais_2019/README.md) explica a adapta??o, as diferen?as em rela??o ?s rodadas anteriores e as limita??es. A verifica??o local reproduziu o modelo salvo e encontrou diferen?a m?xima inicial de 0,000001192 entre as sa?das dos dois bra?os. Resultados de classifica??o ainda pendentes.
+
+**Fila de canais confirmada ?s 14h29.** A sess?o `p1-canais-2019` aguarda o t?rmino dos protocolos anteriores. Os 14 treinos usam c?pia isolada em 2f3b7a5. Os 27 testes e a verifica??o de equival?ncia passaram tamb?m no serra2. O [registro da etapa](../experimentos/p1_canais_2019/README.md) cont?m os caminhos, crit?rios e limita??es.

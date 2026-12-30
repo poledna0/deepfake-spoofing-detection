@@ -27,3 +27,9 @@ Repetir com o TXT cinza3 e outra pasta. A sequência tem 14 treinos completos, a
 ## Validação e execução
 
 Antes de enfileirar, verificar a equivalência numérica das saídas iniciais em CPU, as dimensões dos dois braços, o carregamento dos canais e o recarregamento dos modelos salvos. O teste usa matrizes sintéticas e não mede desempenho na tarefa. A fila deve aguardar a conclusão dos protocolos anteriores, executar um modelo por processo e respeitar a configuração compartilhada da GPU. Resultados completos ainda pendentes.
+
+### Fila confirmada no serra2
+
+Instalada em 30/12/2026 ?s 14h29, sess?o tmux `p1-canais-2019`, sob `~/p1-canais-2019-3012/`. O c?digo fica em `codigo/`, fixado no commit `2f3b7a5`. A execu??o espera o marcador `~/p1-protocolos-2019-3012/concluido` e executa cinza1 seguido de cinza3. O acompanhamento fica em `fila.log` e nos logs individuais. As sa?das ficam em `resultados/resnet50_cinza<N>_grupo0_semente42/execucao_01/`. O marcador final ? `concluido`. O script interrompe se a fila anterior encerrar sem conclus?o. N?o h? retomada autom?tica ap?s falha.
+
+Os 27 testes passaram localmente e no servidor. O verificador CPU do servidor confirmou recarregamento e diferen?a m?xima inicial de 0,000000477 entre os bra?os. H? 23.583.489 par?metros no modelo de um canal e 23.589.761 no de tr?s. N?o foi necess?rio gerar novos NPZs. Antes de cada bra?o h? teste r?pido com dados reais. A configura??o foi copiada da rodada atual, com teto de 8 GiB, lote 32 e tempo ativo alvo de 70%. A fila consulta recursos da GPU antes dos modelos. Os checkouts das filas anteriores permaneceram em 02b3260 e f7f7723.
