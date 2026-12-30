@@ -37,6 +37,10 @@ O segundo comando lê esse manifesto congelado e executa os sete modelos. As pas
 
 ## Métricas e interpretação
 
+Na apresentação dos resultados desta etapa, o **min t-DCF normalizado é a métrica principal**, com EER como métrica secundária e AUC complementar. Essa prioridade acompanha a classificação oficial do ASVspoof 2019. A escolha dos checkpoints das duas rodadas já executadas foi feita pelo menor EER de desenvolvimento, conforme os históricos e o manifesto. Os valores de min t-DCF desta avaliação pertencem a esses checkpoints. [Plano oficial, seção 5](https://www.asvspoof.org/asvspoof2019/asvspoof2019_evaluation_plan.pdf)
+
+Antes de outra rodada que selecione checkpoints por min t-DCF, declarar esse critério no desenvolvimento e no código. Os checkpoints congelados desta execução seguem a seleção registrada antes da avaliação.
+
 EER e min t-DCF usam o pacote oficial Python v1 de 2019. A AUC usa replay como classe positiva. O arquivo guarda logit_spoof e seu negativo escore_cm, que favorece gravações genuínas. A referência ASV usa o eval completo e os custos oficiais de 2019. O ponto ASV é determinado pela rotina oficial, e suas taxas ficam comuns às duas partes CM e aos sete mapas. Isso define uma comparação controlada de CM com o mesmo verificador ASV. Ela difere de recalibrar o ASV em cada subconjunto ou de usar as taxas do desenvolvimento.
 
 O programa reporta também os erros com o limiar CM fixado no dev. O limiar usado para descrever o EER de teste é escolhido pela curva oficial do próprio teste. Os erros operacionais usam exclusivamente o limiar pré-fixado em desenvolvimento. Isso permite responder como a decisão tomada antes do teste se comporta nos novos áudios.

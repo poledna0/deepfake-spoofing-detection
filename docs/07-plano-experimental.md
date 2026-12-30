@@ -162,7 +162,7 @@ O modelo híbrido só entra como candidato a especialista se os testes da P1 o j
 
 Usar TensorFlow com Keras. As redes de imagem pré-treinadas têm suporte no Keras Applications, com o pré-processamento próprio de cada arquitetura. Um primeiro teste pode rodar em CPU e o treino maior pode usar GPU em Linux ou WSL2. [Keras Applications](https://keras.io/api/applications/) · [Instalação do TensorFlow](https://www.tensorflow.org/install/pip)
 
-Usar **EER** como medida principal, **min t-DCF** quando houver escores ASV ou coeficientes oficiais correspondentes e **AUC-ROC** como medida complementar. Calcular os resultados com os mesmos protocolos e incluir resultados por sala e condição de dificuldade. O pacote oficial de avaliação permite calcular as métricas agregadas e por condições no PA 2021. [Pacote oficial](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
+Na apresentação dos resultados, usar **min t-DCF normalizado** como medida principal quando houver referência ASV, **EER** como medida secundária e **AUC-ROC** complementar. As duas rodadas já executadas selecionaram checkpoints pelo EER de desenvolvimento. Esse histórico acompanha a avaliação congelada, e a mudança do critério de seleção para uma nova rodada precisa ser declarada antes de treinar. Calcular os resultados com os mesmos protocolos e incluir resultados por sala e condição de dificuldade. O pacote oficial permite calcular as métricas agregadas e por condições no PA 2021. [Pacote oficial](https://github.com/asvspoof-challenge/2021/tree/main/eval-package)
 
 ## Como separar condições antes do treino
 
