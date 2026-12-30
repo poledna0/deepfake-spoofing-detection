@@ -62,6 +62,8 @@ Essa reorganização foi feita no repositório de desenvolvimento. A avaliação
 
 ## 7. Experimentos posteriores
 
+Os [protocolos de arquitetura e semente](../experimentos/p1_arquiteturas_2019/README.md) agora têm pastas individuais. A sequência planejada após a execução EfficientNet-B0 de semente 42 é ResNet50 de semente 42 e a repetição das duas arquiteturas com semente 43. Os sete mapas entram em todos os protocolos, com o mesmo orçamento e critério principal de min t-DCF.
+
 Em 30/12/2026, após a consulta do eval de 2019, foi preparada uma [rodada de arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md). Ela usa EfficientNet-B0, os mesmos dados de treino e desenvolvimento e seleção principal por min t-DCF. O objetivo é investigar uma configuração melhor em desenvolvimento. Os resultados do teste de 2019 já são conhecidos, e essa motivação será declarada em análises posteriores. A rodada também guarda a melhor época por EER.
 
 As próximas decisões seguem o [plano P1–P4](07-plano-experimental.md). Repetir sementes e grupos mede variabilidade. Comparar arquiteturas e quantidade/diversidade de condições completa os controles da P1. P2 combina especialistas da mesma arquitetura, P3 combina arquiteturas diferentes e P4 aprende a fusão com gating. O teste híbrido com waveform e Log-Mel continua como hipótese adicional aprovada.

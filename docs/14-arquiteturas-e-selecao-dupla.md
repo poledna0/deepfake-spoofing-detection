@@ -44,6 +44,14 @@ O teto de memória e a pausa vêm da seção gpu do TXT. A nova rodada usa teto 
 
 ## Validação e resultados
 
+### Protocolos separados e próximos controles
+
+Cada teste tem sua própria pasta em [protocolos](../experimentos/p1_arquiteturas_2019/README.md), com README e treino.txt. A ResNet50 permanece disponível no treinador compartilhado, assim como a EfficientNet-B0. As execuções usam pastas de saída independentes e registram o commit. Os modelos das duas rodadas anteriores continuam preservados no servidor.
+
+Depois da EfficientNet-B0 com semente 42, a sequência definida é ResNet50 de semente 42, EfficientNet-B0 de semente 43 e ResNet50 de semente 43. São 21 treinos adicionais, um modelo por mapa. Isso permite comparar arquiteturas com o mesmo critério e observar a sensibilidade à semente. A execução pode levar muitas horas, além das esperas por recursos da placa compartilhada.
+
+O executor verifica que cada protocolo informa explicitamente todos os parâmetros. Ele salva uma cópia do TXT, a configuração da máquina com caminhos absolutos e o manifesto. O resumo é atualizado após cada mapa. Um teste interrompido continua disponível para diagnóstico.
+
 O teste sintético com EfficientNet-B0 passou pelas duas fases em CPU e reproduziu os escores após carregar o modelo salvo. O teste de seleção força EER e min t-DCF a preferirem épocas diferentes e verifica que o checkpoint principal e a parada seguem o min t-DCF. A bateria completa tem 24 testes.
 
 A fila foi instalada no serra2 em 30/12/2026 às 13h42, na sessão tmux p1-arquiteturas-2019. O diretório é ~/p1-arquiteturas-2019-3012/, com config.txt, executar.sh e fila.log. Cada modelo salva seus artefatos em efficientnetb0-<tipo>/. O processo de resumo grava comparacao_dev.csv após os sete concluírem. O teste rápido com CQT precede os treinos completos. O código da execução é o commit 02b3260.

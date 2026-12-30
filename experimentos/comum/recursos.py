@@ -1,6 +1,7 @@
 """Seleção da GPU, cota de memória e pausas compartilhadas."""
 
 import subprocess
+from time import sleep
 import numpy as np
 
 from experimentos.comum.caminhos import RAIZ_PROJETO
@@ -44,3 +45,21 @@ def versao_codigo():
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
+
+
+def aguardar_gpu(secao):
+    """Aguarda uma margem de 4 GiB além da cota e utilização inferior a 20%."""
+    if not secao:
+        return
+    recurso = ler_gpu(secao)
+    while True:
+        linhas = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.free,utilization.gpu", "--format=csv,noheader,nounits",
+             "-i", str(recurso["gpu"])], text=True).strip().splitlines()
+        if len(linhas) != 1:
+            raise RuntimeError("Seleção de GPU ambígua")
+        livre, uso = map(int, linhas[0].split(","))
+        print(f"GPU {recurso['gpu']}: {livre} MiB livres, {uso}% em uso", flush=True)
+        if livre >= recurso["memoria_gpu_mib"] + 4096 and uso < 20:
+            return
+        sleep(60)

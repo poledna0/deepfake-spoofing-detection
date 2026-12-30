@@ -1,0 +1,11 @@
+[treino]
+arquitetura = resnet50
+criterio = min_tdcf
+grupo = 0
+semente = 42
+lote = 32
+ajuste = completo
+taxa_ajuste = 0.00003
+epocas_cabeca = 5
+epocas_ajuste = 40
+paciencia = 10

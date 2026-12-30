@@ -6,6 +6,7 @@ O [diário dos experimentos](../docs/12-linha-do-tempo.md) registra a ordem de e
 | --- | --- | --- | --- |
 | [p1_treino_2019](p1_treino_2019/README.md) | Qual representação e configuração aprende melhor no desenvolvimento? | Treino e dev de 2019 | Checkpoint e escores de desenvolvimento de cada um dos sete mapas |
 | [p1_generalizacao_2019](p1_generalizacao_2019/README.md) | Quanto o erro aumenta em combinações acústicas inéditas? | Checkpoints congelados e eval de 2019 | Tabela comum dos sete mapas, por condição vista e inédita |
+| [p1_arquiteturas_2019](p1_arquiteturas_2019/README.md) | Qual arquitetura e semente produz resultados mais estáveis? | Protocolos individuais e os mesmos dados de treino/dev | Tabela dos sete mapas por arquitetura e semente |
 
 ## Estrutura do código
 
