@@ -1,6 +1,5 @@
 # deepfake-spoofing-detection
 
-Para continuar com outro agente, leia a [passagem de contexto e o estado das execuções](docs/00-continuar-o-trabalho.md).
 Repository for two distinct research projects on latent representations for deepfake and audio spoofing detection, sharing a common codebase with project-specific adaptations.
 
 ## ASVspoof PA · detecção de replay

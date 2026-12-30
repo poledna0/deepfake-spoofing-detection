@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Continuidade entre agentes mantida somente nesta máquina.
+/AGENTS.md
+/docs/00-continuar-o-trabalho.md
