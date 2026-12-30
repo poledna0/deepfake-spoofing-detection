@@ -1,0 +1,49 @@
+# P1 · Arquiteturas e seleção pelos dois critérios
+
+[Índice](README.md) · [Linha do tempo](12-linha-do-tempo.md) · [Treinador](../experimentos/p1_treino_2019/treinar.py)
+
+## Motivo e pergunta
+
+A ResNet50 melhorou com ajuste completo, mas a avaliação de 2019 mostrou erro maior que no desenvolvimento. A nova rodada investiga se outra arquitetura pré-treinada reduz o custo em desenvolvimento e se o checkpoint escolhido por min t-DCF difere daquele escolhido por EER.
+
+Os resultados de eval 2019 já foram consultados. A motivação desta rodada foi influenciada por eles. Ajustes novos usam apenas treino e desenvolvimento. Uma eventual nova avaliação no mesmo eval deverá ser descrita como análise posterior à consulta desse teste. O PA 2021 continua reservado para a avaliação externa após fechar as decisões.
+
+## Protocolo definido antes da execução
+
+Usar EfficientNet-B0 com pesos ImageNet nos sete mapas, mantendo o grupo 0, os mesmos 36.000 IDs de treino, os 19.800 de desenvolvimento e a semente 42. A rede recebe três cópias da matriz de 224 × 224, em valores de 0 a 255. O pré-processamento da EfficientNet já está no modelo. A ResNet50 mantém seu pré-processamento próprio. [Documentação da EfficientNet](https://keras.io/api/applications/efficientnet/)
+
+Treinar a cabeça por até cinco épocas com taxa 0,001 e ajustar todas as convoluções por até 40 épocas com taxa inicial 0,00003. BatchNormalization continua congelada. Usar min t-DCF do desenvolvimento para selecionar o modelo principal, reduzir a taxa após três épocas sem melhora e parar após dez. Manter os pesos das classes da rodada anterior.
+
+Como a arquitetura e o critério principal mudaram juntos, a comparação com as rodadas anteriores mede essa configuração inteira. Os dois checkpoints de cada nova execução ajudam a analisar o efeito do critério dentro da mesma trajetória de treino. A comparação estritamente controlada entre arquiteturas exige também executar a ResNet50 com esse novo critério e o mesmo orçamento.
+
+## Dois checkpoints por modelo
+
+O programa calcula EER e min t-DCF a cada época com as funções oficiais e mantém:
+
+| Pasta ou arquivo | Conteúdo |
+| --- | --- |
+| criterios/eer/ | Modelo, resumo e escores da época de menor EER dev |
+| criterios/min_tdcf/ | Modelo, resumo e escores da época de menor min t-DCF dev |
+| melhor.keras e melhor.json na raiz | Checkpoint do critério indicado por --criterio |
+| escores_dev.csv na raiz | Escores da mesma época do checkpoint principal |
+| config.json | Arquitetura, critério, dados, taxas e hashes |
+
+Cada checkpoint guarda suas próprias métricas e escores. Se os dois critérios escolherem a mesma época, os dois registros permanecem. O histórico permite verificar a seleção. A opção padrão continua sendo eer para reproduzir os comandos antigos. A nova rodada passa explicitamente --criterio min_tdcf.
+
+## Comando de referência
+
+Execute na raiz do projeto, com uma configuração local válida e uma pasta nova.
+
+~~~bash
+python -m experimentos.p1_treino_2019 --config preparacao_dados/saida/gpu.txt --tipos cqt --grupo 0 --semente 42 --lote 32 --exigir-gpu --arquitetura efficientnetb0 --ajuste completo --taxa-ajuste 0.00003 --epocas-ajuste 40 --paciencia 10 --criterio min_tdcf --saida experimentos/saida/p1_arquiteturas_2019/grupo_0/efficientnetb0_cqt
+~~~
+
+Para os sete tipos, usar --tipos todos. O executor mantém um processo por mapa. No servidor, a fila deve conferir a disponibilidade da placa antes de cada processo e realizar um teste rápido com lote 32 antes do treino completo.
+
+O teto de memória e a pausa vêm da seção gpu do TXT. A nova rodada usa teto de 8 GiB e tempo ativo alvo de 70% para compartilhar a placa.
+
+## Validação e resultados
+
+O teste sintético com EfficientNet-B0 passou pelas duas fases em CPU e reproduziu os escores após carregar o modelo salvo. O teste de seleção força EER e min t-DCF a preferirem épocas diferentes e verifica que o checkpoint principal e a parada seguem o min t-DCF. A bateria completa tem 24 testes.
+
+Ainda não há resultado real desta rodada documentado. Ao terminar, reproduzir os dois critérios a partir dos escores dev e registrar as comparações por mapa. Uma melhora só poderá ser afirmada após essa conferência.

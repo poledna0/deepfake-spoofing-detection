@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from datetime import datetime
@@ -33,6 +34,8 @@ def argumentos(argv=None):
     parser.add_argument("--paciencia", type=int, default=3, help="Épocas sem melhora por fase")
     parser.add_argument("--ajuste", choices=("conv5", "completo"), default="conv5")
     parser.add_argument("--taxa-ajuste", type=float, default=1e-5)
+    parser.add_argument("--arquitetura", choices=("resnet50", "efficientnetb0"), default="resnet50")
+    parser.add_argument("--criterio", choices=("eer", "min_tdcf"), default="eer")
     parser.add_argument("--saida", type=Path, help="Pasta nova para esta execução")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--conferir", action="store_true", help="Validar somente os CSVs")
@@ -78,26 +81,28 @@ def argumentos(argv=None):
     return args
 
 
-def criar_modelo(keras, tipo):
-    base = keras.applications.ResNet50(include_top=False, weights="imagenet", pooling="avg",
-                                      input_shape=(224, 224, 3))
+def criar_modelo(keras, tipo, arquitetura="resnet50"):
+    construtor = {"resnet50": keras.applications.ResNet50, "efficientnetb0": keras.applications.EfficientNetB0}
+    base = construtor[arquitetura](include_top=False, weights="imagenet", pooling="avg",
+                                  input_shape=(224, 224, 3))
     base.trainable = False
     entrada = keras.Input((224, 224, 3), name=tipo)
-    x = keras.applications.resnet.preprocess_input(entrada)
+    # EfficientNet já inclui o Rescaling e recebe pixels em 0–255.
+    x = keras.applications.resnet.preprocess_input(entrada) if arquitetura == "resnet50" else entrada
     x = base(x, training=False)
     x = keras.layers.Dropout(0.3)(x)
     saida = keras.layers.Dense(1, dtype="float32", name="logit_spoof")(x)
-    return keras.Model(entrada, saida, name=f"{tipo}_resnet50")
+    return keras.Model(entrada, saida, name=f"{tipo}_{arquitetura}")
 
 
 def liberar_ajuste(modelo, keras, ajuste="conv5"):
-    base = modelo.get_layer("resnet50")
+    base, = [camada for camada in modelo.layers if isinstance(camada, keras.Model)]
     base.trainable = True
     for camada in base.layers:
-        camada.trainable = ((ajuste == "completo" or camada.name.startswith("conv5_"))
+        camada.trainable = ((ajuste == "completo" or camada.name.startswith(("conv5_", "block7", "top_conv")))
                             and not isinstance(camada, keras.layers.BatchNormalization))
     if not base.trainable_weights:
-        raise RuntimeError("Nenhum peso do estágio conv5 foi liberado")
+        raise RuntimeError("Nenhum peso da base foi liberado")
 
 
 def salvar_escores(caminho, registros, escores):
@@ -125,12 +130,17 @@ def resumir_condicoes(destino, registros, escores):
     return {"eer_medio_condicoes": float(np.mean(erros)), "desvio_eer_condicoes": float(np.std(erros))}
 
 
-def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms, tempo_ativo_pct, taxas):
-    """Uma única passagem pelo dev por época. O melhor EER vale para as duas fases."""
+def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa_ms, tempo_ativo_pct, taxas,
+                  criterio="eer"):
+    """Uma passagem no dev. Preserva os melhores checkpoints dos dois critérios."""
     classes = [r["classe"] for r in registros]
 
     class Selecao(keras.callbacks.Callback):
         melhor = None
+
+        def __init__(self):
+            super().__init__()
+            self.melhores = {}
 
         def on_train_batch_begin(self, batch, logs=None):
             self.inicio_lote = perf_counter()
@@ -156,6 +166,8 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa
             metricas = medir(classes, escores, taxas)
             logs["val_eer"] = metricas["eer"]
             if taxas is not None:
+                logs["val_min_tdcf"] = metricas["min_tdcf"]
+            if taxas is not None:
                 print(f"min t-DCF dev {metricas['min_tdcf']:.6f}", flush=True)
             linha = {
                 "fase": self.fase, "epoca": epoch + 1, "loss": float(logs["loss"]), **metricas,
@@ -171,14 +183,28 @@ def criar_selecao(keras, dev, registros, destino, paciencia, teste_rapido, pausa
                 escritor.writerow(linha)
             print(f"\n{self.fase} {epoch+1} | EER dev {linha['eer']:.3%} | AUC {linha['auc']:.5f} "
                   f"| treino {linha['segundos_treino']:.1f}s | dev {linha['segundos_dev']:.1f}s", flush=True)
-            if self.melhor is None or linha["eer"] < self.melhor["eer"]:
+            for medida in ("eer", "min_tdcf"):
+                if medida not in metricas:
+                    continue
+                if medida in self.melhores and linha[medida] >= self.melhores[medida][medida]:
+                    continue
+                pasta = destino / "criterios" / medida
+                pasta.mkdir(parents=True, exist_ok=True)
+                temporario = pasta / "temporario.keras"
+                self.model.save(temporario)
+                temporario.replace(pasta / "melhor.keras")
+                salvar_escores(pasta / "escores_dev.csv", registros, escores)
+                (pasta / "melhor.json").write_text(json.dumps(linha, indent=2), encoding="utf-8")
+                self.melhores[medida] = linha.copy()
+            if self.melhor is None or linha[criterio] < self.melhor[criterio]:
                 self.melhor = linha
                 self.sem_melhora = 0
                 temporario = destino / "temporario.keras"
-                self.model.save(temporario)
+                shutil.copyfile(destino / "criterios" / criterio / "melhor.keras", temporario)
                 temporario.replace(destino / "melhor.keras")
                 salvar_escores(destino / "escores_dev.csv", registros, escores)
                 resumo = linha.copy()
+                resumo["criterio_selecao"] = criterio
                 if not teste_rapido:
                     resumo.update(resumir_condicoes(destino, registros, escores))
                 (destino / "melhor.json").write_text(json.dumps(resumo, indent=2), encoding="utf-8")
@@ -199,6 +225,8 @@ def treinar(args, raiz, pasta, dados):
         referencia = referencia_dev(resolver(pasta_asv, args.config), args.grupo)
     elif not args.teste_rapido:
         raise ValueError("Configure asv_dev na seção [geral] para calcular o min t-DCF do treino completo")
+    if args.criterio == "min_tdcf" and referencia is None:
+        raise ValueError("A seleção por min t-DCF exige a referência ASV do desenvolvimento")
 
     import tensorflow as tf
 
@@ -244,8 +272,9 @@ def treinar(args, raiz, pasta, dados):
     }
     (destino / "config.json").write_text(json.dumps(parametros, indent=2, default=str), encoding="utf-8")
     selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido,
-                            args.pausa_ms, args.tempo_ativo_pct, referencia["taxas"] if referencia else None)
-    modelo = criar_modelo(keras, tipo)
+                            args.pausa_ms, args.tempo_ativo_pct, referencia["taxas"] if referencia else None,
+                            args.criterio)
+    modelo = criar_modelo(keras, tipo, args.arquitetura)
     for fase, epocas, taxa in fases:
         if epocas == 0:
             continue
@@ -259,10 +288,10 @@ def treinar(args, raiz, pasta, dados):
         callbacks = [keras.callbacks.TerminateOnNaN(), selecao]
         if fase == "ajuste" and args.ajuste == "completo":
             callbacks.append(keras.callbacks.ReduceLROnPlateau(
-                monitor="val_eer", mode="min", factor=0.5, patience=3, min_lr=1e-7, verbose=1))
+                monitor=f"val_{args.criterio}", mode="min", factor=0.5, patience=3, min_lr=1e-7, verbose=1))
         modelo.fit(datasets["train"], epochs=epocas, class_weight=pesos, shuffle=False,
                    callbacks=callbacks, verbose="auto")
-    print(f"Melhor EER de desenvolvimento: {selecao.melhor['eer']:.3%} | {destino}")
+    print(f"Checkpoint selecionado por {args.criterio}: {selecao.melhor} | {destino}")
     if args.teste_rapido:
         print("Teste de funcionamento com amostra reduzida. Descarte as métricas para a pesquisa.")
 
@@ -275,7 +304,7 @@ def treinar_sequencia(args):
     destino.mkdir(parents=True, exist_ok=False)
     comuns = [sys.executable, "-m", "experimentos.p1_treino_2019", "--config", str(args.config)]
     for chave in ("grupo", "lote", "semente", "epocas_cabeca", "epocas_ajuste", "paciencia",
-                  "ajuste", "taxa_ajuste"):
+                  "ajuste", "taxa_ajuste", "arquitetura", "criterio"):
         valor = getattr(args, chave)
         if valor is not None:
             comuns.extend(["--" + chave.replace("_", "-"), str(valor)])

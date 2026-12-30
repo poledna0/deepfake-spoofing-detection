@@ -18,6 +18,7 @@ from experimentos.comum.caminhos import RAIZ_PROJETO
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ajuste", choices=("conv5", "completo"), default="conv5")
+    parser.add_argument("--arquitetura", choices=("resnet50", "efficientnetb0"), default="resnet50")
     parser.add_argument("--config", type=Path, default=RAIZ_PROJETO / "preparacao_dados/config.txt")
     modo = parser.parse_args()
     import tensorflow as tf
@@ -26,6 +27,7 @@ def main():
                        "--config", str(modo.config)])
     args.pausa_ms = 1
     args.ajuste = modo.ajuste
+    args.arquitetura = modo.arquitetura
     tipo, = args.tipos
     _, pasta, dados = ler_rodada(args.config.resolve(), args.grupo, args.teste_rapido, args.semente, args.tipos)
     rng = np.random.default_rng(42)
@@ -42,7 +44,7 @@ def main():
         with (args.saida / "escores_dev.csv").open(encoding="utf-8") as arquivo:
             escores = list(csv.DictReader(arquivo))
         assert [r["id"] for r in escores] == [r["id"] for r in dados["dev"]]
-        assert modelo.name == f"{tipo}_resnet50"
+        assert modelo.name == f"{tipo}_{modo.arquitetura}"
         pares = [(r[tipo], r["classe"]) for r in dados["dev"]]
         dev = dataset_registros(pares, raiz, tipo, lote=args.lote)
         previstos = modelo.predict(dev, verbose=0).reshape(-1)

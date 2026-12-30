@@ -62,6 +62,8 @@ Essa reorganização foi feita no repositório de desenvolvimento. A avaliação
 
 ## 7. Experimentos posteriores
 
+Em 30/12/2026, após a consulta do eval de 2019, foi preparada uma [rodada de arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md). Ela usa EfficientNet-B0, os mesmos dados de treino e desenvolvimento e seleção principal por min t-DCF. O objetivo é investigar uma configuração melhor em desenvolvimento. Os resultados do teste de 2019 já são conhecidos, e essa motivação será declarada em análises posteriores. A rodada também guarda a melhor época por EER.
+
 As próximas decisões seguem o [plano P1–P4](07-plano-experimental.md). Repetir sementes e grupos mede variabilidade. Comparar arquiteturas e quantidade/diversidade de condições completa os controles da P1. P2 combina especialistas da mesma arquitetura, P3 combina arquiteturas diferentes e P4 aprende a fusão com gating. O teste híbrido com waveform e Log-Mel continua como hipótese adicional aprovada.
 
 O PA Real 2019 permanece registrado como acesso solicitado. O PA 2021 será avaliação externa das configurações fechadas. Em cada nova etapa, criar a pasta, registrar pergunta e protocolo antes da execução, e acrescentar os resultados conferidos depois.

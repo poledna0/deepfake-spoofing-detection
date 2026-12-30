@@ -27,6 +27,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Apresentar os resultados medidos | [11 · Resultados do piloto](11-resultados-piloto.md) | O que mudou na CQT, como o checkpoint foi escolhido e quais conclusões ainda dependem dos testes reservados. |
 | Seguir a sequência da pesquisa | [12 · Linha do tempo](12-linha-do-tempo.md) | Por que cada etapa foi feita e o que seus resultados permitem concluir. |
 | Testar as condições reservadas | [13 · Generalização em 2019](13-generalizacao-2019.md) | Avaliar os sete modelos congelados com condições vistas e inéditas. |
+| Comparar arquiteturas e critérios | [14 · Arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md) | Testar EfficientNet-B0 e preservar os melhores checkpoints por min t-DCF e EER. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 

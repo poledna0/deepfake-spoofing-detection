@@ -125,6 +125,8 @@ Para um único mapa, use `--tipos stft`. Para selecionar alguns, liste os nomes 
 
 ## O que o programa aprende
 
+As configurações históricas abaixo usaram ResNet50 e seleção por EER. A [nova rodada de arquiteturas](14-arquiteturas-e-selecao-dupla.md) introduz EfficientNet-B0, seleção principal por min t-DCF e dois checkpoints independentes. Use --arquitetura e --criterio explicitamente para reproduzir cada protocolo.
+
 ### Rodada com ajuste completo
 
 A primeira rodada liberou somente o bloco conv5 da ResNet50. Para investigar a diferença em relação aos modelos antigos, a segunda configuração libera todas as convoluções, mantém as camadas BatchNormalization congeladas e permite até 40 épocas de ajuste. Ela mantém os mesmos IDs do grupo 0, a semente 42 e as métricas oficiais. A taxa começa em 0,00003 e cai pela metade após três épocas sem melhora no EER de desenvolvimento. Dez épocas sem melhora encerram a fase. O primeiro treino usa CQT, depois os demais tipos.
