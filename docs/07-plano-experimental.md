@@ -38,7 +38,7 @@ O [novo experimento de generalização](13-generalizacao-2019.md) usa os sete mo
 - [x] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
 - [x] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
 - [x] Concluir as duas rodadas dos sete mapas e reproduzir as métricas oficiais a partir dos escores salvos.
-- [ ] Registrar as configurações congeladas para avaliar condições vistas e inéditas em eval de 2019.
+- [x] Registrar as configurações congeladas e avaliar os sete checkpoints nas condições vistas e inéditas de 2019.\n- [x] Reproduzir as métricas oficiais dos 14 conjuntos de escores de teste.\n- [ ] Definir o próximo protocolo de desenvolvimento, considerando seleção por min t-DCF e repetição com outras sementes/grupos.
 
 Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. Os pacotes já foram transferidos ao serra2, e a primeira rodada dos sete modelos terminou em 29/12/2026. Os resultados estão no [registro do piloto](11-resultados-piloto.md).
 

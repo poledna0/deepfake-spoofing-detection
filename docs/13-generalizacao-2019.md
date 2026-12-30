@@ -51,7 +51,25 @@ O relatório por condição traz contagens, EER, min t-DCF, AUC e as duas taxas 
 
 ## Resultados
 
-**Ainda sem resultados reais desta etapa.** A fila foi instalada no serra2 em 30/12/2026, na sessão tmux p1-generalizacao-2019. A preparação conferiu os sete checkpoints e as duas listas de teste. A referência ASV eval contém 12.960 tentativas target, 123.930 nontarget e 116.640 spoof. O processo aguarda a memória e a ocupação permitidas antes de cada modelo. Os resultados de 1,87% da CQT, por exemplo, pertencem ao desenvolvimento da etapa de treino.
+**Avaliação concluída em 30/12/2026 às 13h31 no serra2.** Os sete checkpoints foram avaliados nos dois conjuntos. Após a conclusão, conferimos os hashes congelados e os 89.820 e 44.910 IDs na ordem dos catálogos e reproduzimos EER, AUC e min t-DCF dos 14 conjuntos de escores. O verificador ASV de referência usa 12.960 tentativas target, 123.930 nontarget e 116.640 spoof.
+
+| Entrada | min t-DCF vistas | min t-DCF inéditas | EER vistas | EER inéditas | Variação de EER em pp |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Multitaper** | **0,093259** | **0,094671** | 3,3926% | 3,4986% | +0,1060 |
+| CQT | 0,094248 | 0,096087 | 3,6331% | 3,7131% | +0,0800 |
+| STFT | 0,100238 | 0,101592 | 3,6484% | 4,0301% | +0,3817 |
+| Log-Mel | 0,103799 | 0,101598 | 3,7643% | 3,6811% | −0,0833 |
+| LPC | 0,115863 | 0,122158 | 4,2639% | 4,5444% | +0,2805 |
+| Group Delay | 0,160743 | 0,165408 | 6,2603% | 6,5482% | +0,2879 |
+| STFT de banda alta | 0,348427 | 0,350992 | 13,8043% | 14,2126% | +0,4083 |
+
+Tabela ordenada pelo min t-DCF das condições inéditas, com finalidade descritiva. A escolha de entrada para novos sistemas deve continuar usando desenvolvimento. O [CSV completo](resultados/p1-grupo0-generalizacao-2019.csv) inclui AUC, as métricas dev e as taxas com o limiar fixado no desenvolvimento. EER e taxas de erro no CSV são frações.
+
+O multitaper apresentou o menor min t-DCF e o menor EER nos dois testes. A CQT liderava no desenvolvimento, mas seu min t-DCF passou de 0,046070 no dev para 0,096087 nas inéditas. Isso mostra que a ordem observada no desenvolvimento pode mudar na avaliação.
+
+As diferenças entre condições vistas e inéditas foram pequenas nesta rodada. O Log-Mel teve resultados ligeiramente melhores nas inéditas. Esse sinal não demonstra que ambientes novos sejam mais fáceis em geral. São nove combinações específicas, e a incerteza entre sementes e entre grupos ainda precisa ser estimada.
+
+O checkpoint desta avaliação foi escolhido por EER de desenvolvimento. Os números de min t-DCF correspondem a esses mesmos checkpoints. Todos os modelos foram definidos e congelados antes de consultar os escores de teste. Os testes avaliam combinações de categorias acústicas, e os exemplos continuam sendo simulações de 2019.
 
 O diretório desta etapa é `~/p1-generalizacao-2019-3012/`. Configuração e log ficam em config.txt e execucao.log. O manifesto e os resultados ficam em resultados/. A pasta preparacao-10g preserva o primeiro manifesto criado com teto de 10 GiB, que aguardou recursos e foi interrompido antes de iniciar a inferência. O manifesto utilizado para a avaliação é o novo, com teto de 8 GiB.
 
@@ -62,7 +80,7 @@ tail -F execucao.log
 
 A implementação passou nos 19 testes locais, incluindo o percurso de inferência e consolidação dos sete tipos em CPU com matrizes sintéticas. Esses testes verificam o software.
 
-A tabela será preenchida a partir do comparacao.csv produzido após os sete modelos terminarem. Ela contém EER e min t-DCF dev, EER e min t-DCF nas condições vistas e inéditas, AUC, degradação de EER e erros com o limiar dev. O histórico de execução e as conferências acompanharão a atualização. O arquivo condicoes.csv reúne as linhas por tipo, partição e condição para gráficos e tabelas do relatório. Arquivos por ID ficam no servidor.
+A tabela foi preenchida a partir do comparacao.csv consolidado no servidor e conferido pelos escores individuais. O arquivo condicoes.csv reúne os resultados de cada combinação para gráficos e tabelas do relatório. Os arquivos por ID permanecem no servidor.
 
 ## O que vem depois e onde entra 2021
 
