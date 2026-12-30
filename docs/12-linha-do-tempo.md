@@ -50,7 +50,7 @@ Liberamos todas as convoluções, mantivemos BatchNormalization congelada, ampli
 
 **Decisão prévia.** Avaliar os sete tipos, na mesma ordem, com os mesmos IDs e funções oficiais. Todos os resultados pertencem à tabela, incluindo mapas de desempenho inferior. O min t-DCF usa uma referência ASV eval comum. O limiar operacional de cada detector vem de seu desenvolvimento e é mantido no teste.
 
-**Estado.** Código e protocolo preparados. Os [resultados desta etapa](13-generalizacao-2019.md#resultados) serão preenchidos após executar e conferir a avaliação. O teste de software com matrizes sintéticas verifica a implementação.
+**Estado.** Código e protocolo preparados, com 19 testes passando no ambiente local e no servidor. A fila foi instalada no serra2 em 30/12/2026, com manifesto de sete checkpoints. A inferência tem teto de 8 GiB para compartilhar a placa. Os [resultados desta etapa](13-generalizacao-2019.md#resultados) serão preenchidos após executar e conferir a avaliação. O teste de software com matrizes sintéticas verifica a implementação.
 
 **O que descobrir.** Se os melhores mapas em desenvolvimento continuam bem nas condições reservadas, quais condições concentram os erros e quanto o erro aumenta em pontos percentuais. A comparação de arquiteturas, sementes e diversidade de treino ainda faz parte da P1.
 

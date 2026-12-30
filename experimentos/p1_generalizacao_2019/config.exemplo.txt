@@ -10,7 +10,8 @@ asv_eval = /home/hpoledna/piloto-p1-837c536/asv-eval/ASVspoof2019.PA.asv.eval.gi
 
 [gpu]
 indice = 0
-memoria_gib = 10
+# Inferência usa teto de 8 GiB, com margem de 4 GiB na checagem da fila.
+memoria_gib = 8
 tempo_ativo_pct = 70
 pausa_ms = 0
 

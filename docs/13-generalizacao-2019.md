@@ -25,7 +25,7 @@ A etapa anterior terminou. A [tabela de desenvolvimento](11-resultados-piloto.md
 
 Os dois testes somam 134.730 registros CM do eval. Excluímos os arquivos sem rótulo no protocolo CM. O avaliador exige os códigos esperados e as contagens oficiais por condição, confirma separação de locutores em relação ao treino e desenvolvimento e impede IDs em comum entre os dois testes.
 
-Os mesmos sete mapas são testados nas mesmas gravações, com lote 32 e tamanho 224 × 224. Cada modelo recebe somente seu mapa. A inferência mantém a ordem do CSV. A sequência usa um processo por tipo e a mesma cota de memória e pausas da GPU compartilhada.
+Os mesmos sete mapas são testados nas mesmas gravações, com lote 32 e tamanho 224 × 224. Cada modelo recebe somente seu mapa. A inferência mantém a ordem do CSV. A sequência usa um processo por tipo. No serra2, esta avaliação usa teto de 8 GiB de alocação do TensorFlow e tempo ativo alvo de 70%. A margem de início é de mais 4 GiB livres. O treino usou teto de 10 GiB. A mudança da cota de inferência permite compartilhar a placa durante a avaliação.
 
 ## Manifesto e execução
 
@@ -47,7 +47,14 @@ O relatório por condição traz contagens, EER, min t-DCF, AUC e as duas taxas 
 
 ## Resultados
 
-**Ainda sem resultados reais desta etapa.** O experimento está implementado e pronto para preparação das entradas no servidor. Os resultados de 1,87% da CQT, por exemplo, pertencem ao desenvolvimento da etapa de treino.
+**Ainda sem resultados reais desta etapa.** A fila foi instalada no serra2 em 30/12/2026, na sessão tmux p1-generalizacao-2019. A preparação conferiu os sete checkpoints e as duas listas de teste. A referência ASV eval contém 12.960 tentativas target, 123.930 nontarget e 116.640 spoof. O processo aguarda a memória e a ocupação permitidas antes de cada modelo. Os resultados de 1,87% da CQT, por exemplo, pertencem ao desenvolvimento da etapa de treino.
+
+O diretório desta etapa é `~/p1-generalizacao-2019-3012/`. Configuração e log ficam em config.txt e execucao.log. O manifesto e os resultados ficam em resultados/. A pasta preparacao-10g preserva o primeiro manifesto criado com teto de 10 GiB, que aguardou recursos e foi interrompido antes de iniciar a inferência. O manifesto utilizado para a avaliação é o novo, com teto de 8 GiB.
+
+```bash
+cd ~/p1-generalizacao-2019-3012
+tail -F execucao.log
+```
 
 A implementação passou nos 19 testes locais, incluindo o percurso de inferência e consolidação dos sete tipos em CPU com matrizes sintéticas. Esses testes verificam o software.
 
