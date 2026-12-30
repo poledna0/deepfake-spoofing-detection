@@ -3,7 +3,7 @@ Repository for two distinct research projects on latent representations for deep
 
 ## ASVspoof PA · detecção de replay
 
-Investigamos se modelos especializados em diferentes condições acústicas reconhecem ataques de replay em ambientes desconhecidos. Já geramos os sete mapas por áudio e analisamos os protocolos de 2019. A primeira rodada com os sete mapas já foi concluída no servidor. Na rodada com ajuste completo, a CQT reduziu o EER de validação de 4,33% para 1,87%. Consulte os [resultados e suas limitações](docs/11-resultados-piloto.md) e o [guia de execução](docs/10-treino-p1.md).
+Investigamos se modelos especializados em diferentes condições acústicas reconhecem ataques de replay em ambientes desconhecidos. Já geramos os sete mapas por áudio e analisamos os protocolos de 2019. A primeira rodada com os sete mapas já foi concluída no servidor. A rodada com ajuste completo terminou para os sete modelos, e todos melhoraram. A CQT reduziu o EER de validação de 4,33% para 1,87%. Consulte os [resultados e suas limitações](docs/11-resultados-piloto.md) e o [guia de execução](docs/10-treino-p1.md).
 
 **[Abrir a documentação completa](docs/README.md)**
 

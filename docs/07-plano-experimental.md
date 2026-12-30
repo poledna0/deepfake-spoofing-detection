@@ -17,7 +17,7 @@
 
 ## Etapa atual — comparação das representações e ajuste da P1
 
-A segunda rodada usa ajuste completo. A CQT terminou com EER de 1,87% em desenvolvimento. Consulte a [comparação com a primeira rodada](11-resultados-piloto.md) antes de interpretar a generalização.
+A segunda rodada com ajuste completo terminou para os sete mapas em 30/12/2026. Todos melhoraram. A CQT terminou com EER de 1,87% em desenvolvimento. Consulte a [comparação com a primeira rodada](11-resultados-piloto.md) antes de interpretar a generalização.
 
 **Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. A primeira rodada usa o grupo 0 como reserva piloto. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
 
@@ -35,6 +35,8 @@ A segunda rodada usa ajuste completo. A CQT terminou com EER de 1,87% em desenvo
 - [x] Transferir os pacotes para o servidor com GPU, conferir os arquivos e ajustar os caminhos no `config.txt` da preparação dos dados.
 - [x] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
 - [x] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
+- [x] Concluir as duas rodadas dos sete mapas e reproduzir as métricas oficiais a partir dos escores salvos.
+- [ ] Registrar as configurações congeladas para avaliar condições vistas e inéditas em eval de 2019.
 
 Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. Os pacotes já foram transferidos ao serra2, e a primeira rodada dos sete modelos terminou em 29/12/2026. Os resultados estão no [registro do piloto](11-resultados-piloto.md).
 

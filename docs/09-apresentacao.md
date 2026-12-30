@@ -64,7 +64,7 @@ Use o [exemplo dos três escores fictícios](06-modelos-e-metricas.md) para ilus
 
 **Mostre:** os próximos passos. Marque “acesso solicitado” ao lado de PA Real 2019 e “teste externo reservado” ao lado de PA 2021.
 
-> Concluímos a preparação, as três divisões piloto e o primeiro treino dos sete mapas. Com a mesma ResNet50 e o grupo 0, a CQT teve EER de 4,33%. Liberando todas as convoluções e ampliando o ajuste, chegou a 1,87%. Esses números são da validação. Ainda precisamos escolher as configurações e medir a generalização nas combinações acústicas reservadas. [Resultados e explicação do treino](11-resultados-piloto.md)
+> Concluímos a preparação, as três divisões piloto e o primeiro treino dos sete mapas. Com a mesma ResNet50 e o grupo 0, a CQT teve EER de 4,33%. Liberando todas as convoluções e ampliando o ajuste, todos os sete modelos melhoraram. A CQT chegou a 1,87%, o Log-Mel a 2,70% e o multitaper a 2,78%. Esses números são da validação. Ainda precisamos escolher as configurações e medir a generalização nas combinações acústicas reservadas. [Resultados e explicação do treino](11-resultados-piloto.md)
 
 **Para sair da reunião com uma decisão:** registrar quais dados serão excluídos de cada rodada, qual será o critério de seleção em desenvolvimento e quando a avaliação externa será aberta. [Exemplo de divisão](07-plano-experimental.md#como-separar-condições-antes-do-treino)
 
