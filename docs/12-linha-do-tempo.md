@@ -54,6 +54,12 @@ Liberamos todas as convoluções, mantivemos BatchNormalization congelada, ampli
 
 **O que descobrir.** Se os melhores mapas em desenvolvimento continuam bem nas condições reservadas, quais condições concentram os erros e quanto o erro aumenta em pontos percentuais. A comparação de arquiteturas, sementes e diversidade de treino ainda faz parte da P1.
 
+## Organização do código em 30/12/2026
+
+Os módulos compartilhados foram agrupados em experimentos/comum, os testes em experimentos/testes e a implementação do treino em p1_treino_2019. Cada etapa tem sua configuração de exemplo e README. As entradas antigas encaminham para os mesmos componentes. Os caminhos relativos dos TXT seguem a pasta do arquivo, e o cache oficial permanece no local anterior. A [estrutura de código](../experimentos/README.md) documenta essas regras.
+
+Essa reorganização foi feita no repositório de desenvolvimento. A avaliação iniciada no serra2 continua com o commit registrado em seu manifesto. Atualizar o checkout usado por uma fila exige esperar seu término, pois cada subprocesso importa os módulos disponíveis naquele checkout.
+
 ## 7. Experimentos posteriores
 
 As próximas decisões seguem o [plano P1–P4](07-plano-experimental.md). Repetir sementes e grupos mede variabilidade. Comparar arquiteturas e quantidade/diversidade de condições completa os controles da P1. P2 combina especialistas da mesma arquitetura, P3 combina arquiteturas diferentes e P4 aprende a fusão com gating. O teste híbrido com waveform e Log-Mel continua como hipótese adicional aprovada.

@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from espectrogramas.representacoes import TIPOS
-from experimentos.treinar_p1 import argumentos, configurar_gpu, pausa_lote, treinar_sequencia
+from experimentos.p1_treino_2019.treinar import argumentos, configurar_gpu, pausa_lote, treinar_sequencia
 
 
 class TesteExecucao(unittest.TestCase):
@@ -16,7 +16,7 @@ class TesteExecucao(unittest.TestCase):
         self.assertEqual(pausa_lote(0.070, 100, 0), 0)
 
     def test_cota_do_piloto(self):
-        caminho = Path(__file__).with_name("gpu.exemplo.txt")
+        caminho = Path(__file__).resolve().parents[1] / "p1_treino_2019" / "config.exemplo.txt"
         args = argumentos(["--config", str(caminho), "--exigir-gpu", "--lote", "32"])
         self.assertEqual((args.memoria_gpu_mib, args.tempo_ativo_pct, args.lote), (10240, 70, 32))
 
@@ -53,7 +53,7 @@ class TesteExecucao(unittest.TestCase):
             caminho.write_text("[gpu]\nindice = 1\nmemoria_gib = 4.5\npausa_ms = 75\n", encoding="utf-8")
             args = argumentos(["--config", str(caminho), "--tipos", "todos", "--exigir-gpu",
                                "--teste-rapido", "--saida", str(Path(pasta) / "serie")])
-            with patch("experimentos.treinar_p1.subprocess.run") as executar:
+            with patch("experimentos.p1_treino_2019.treinar.subprocess.run") as executar:
                 treinar_sequencia(args)
             self.assertEqual(executar.call_count, 7)
             for tipo, chamada in zip(TIPOS, executar.call_args_list, strict=True):

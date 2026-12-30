@@ -2,7 +2,7 @@
 
 Esta etapa escolhe checkpoints usando treino e desenvolvimento de 2019. Cada mapa tem seu próprio modelo, com os mesmos IDs de gravação. O resultado registrado é o checkpoint com menor EER de desenvolvimento.
 
-Execute a partir da raiz do projeto com `python -m experimentos.p1_treino_2019`, seguido das opções do [guia de treino](../../docs/10-treino-p1.md). A implementação compartilhada está em `experimentos/treinar_p1.py`.
+Execute a partir da raiz do projeto com `python -m experimentos.p1_treino_2019`, seguido das opções do [guia de treino](../../docs/10-treino-p1.md). A implementação está em treinar.py, e a configuração de exemplo fica em config.exemplo.txt.
 
 - [Protocolo e comandos](../../docs/10-treino-p1.md).
 - [Resultados das duas rodadas](../../docs/11-resultados-piloto.md).

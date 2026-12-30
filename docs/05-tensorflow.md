@@ -50,7 +50,7 @@ A opção `-k` evita substituir arquivos existentes. Use uma pasta de destino no
 
 ### Ajustar os caminhos sem editar os CSVs
 
-Copie [gpu.exemplo.txt](../experimentos/gpu.exemplo.txt) para `preparacao_dados/saida/gpu.txt`. Esse arquivo ficará na pasta ignorada pelo Git. Ajuste a seção inicial e confira a [cota de memória da placa](10-treino-p1.md#como-compartilhar-a-placa) na seção `[gpu]`.
+Copie [gpu.exemplo.txt](../experimentos/p1_treino_2019/config.exemplo.txt) para `preparacao_dados/saida/gpu.txt`. Esse arquivo ficará na pasta ignorada pelo Git. Ajuste a seção inicial e confira a [cota de memória da placa](10-treino-p1.md#como-compartilhar-a-placa) na seção `[gpu]`.
 
 ```ini
 [geral]

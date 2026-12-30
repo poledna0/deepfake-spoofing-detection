@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from espectrogramas.representacoes import TIPOS
-from experimentos.dados_p1 import conferir_npz, registros_acervo
+from experimentos.comum.dados_p1 import conferir_npz, registros_acervo
 from preparacao_dados.carregamento import ler_matriz
 
 

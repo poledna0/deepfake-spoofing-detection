@@ -13,10 +13,10 @@ from time import perf_counter, sleep
 import numpy as np
 
 from espectrogramas.representacoes import TIPOS
-from experimentos.avaliador_2019 import SHA256, oficial, taxas_asv
-from experimentos.dados_p1 import caminhos_npz, ler_rodada
-from experimentos.metricas import medir
-from experimentos.treinar_p1 import configurar_gpu, pausa_lote, versao_codigo
+from experimentos.comum.avaliador_2019 import SHA256, oficial, taxas_asv
+from experimentos.comum.dados_p1 import caminhos_npz, ler_rodada
+from experimentos.comum.metricas import medir
+from experimentos.comum.recursos import configurar_gpu, ler_gpu, pausa_lote, versao_codigo
 from preparacao_dados.analisar_condicoes import analisar
 from preparacao_dados.carregamento import dataset_registros
 from preparacao_dados.dividir_condicoes import CONDICOES, grupo_acustico
@@ -90,7 +90,10 @@ def dados_teste(catalogos, grupo, desenvolvimento):
 
 
 def preparar(config, destino):
-    geral = ler_configuracao(config)["geral"]
+    configuracao = ler_configuracao(config)
+    geral = configuracao["geral"]
+    if "gpu" in configuracao:
+        ler_gpu(configuracao["gpu"])
     raiz, catalogos = caminhos_npz(config)
     grupo = geral.getint("grupo", 0)
     if grupo not in range(3):
@@ -101,7 +104,7 @@ def preparar(config, destino):
     referencia = referencia_eval(asv)
     registros = {}
     for tipo in TIPOS:
-        pasta = resolver(ler_configuracao(config)["modelos"][tipo], config)
+        pasta = resolver(configuracao["modelos"][tipo], config)
         c = json.loads((pasta / "config.json").read_text(encoding="utf-8"))
         if c["grupo"] != grupo or c["tipos"] != [tipo]:
             raise ValueError(f"Checkpoint incompatível com a rodada de {tipo}")
@@ -131,7 +134,7 @@ def preparar(config, destino):
         "npz": str(raiz), "catalogos": {p: str(f) for p, f in arquivos.items()},
         "catalogos_sha256": {p: digest(f) for p, f in arquivos.items()},
         "asv": referencia, "avaliador_sha256": SHA256,
-        "gpu": dict(ler_configuracao(config)["gpu"]) if "gpu" in ler_configuracao(config) else {},
+        "gpu": dict(configuracao["gpu"]) if "gpu" in configuracao else {},
         "lote": geral.getint("lote", 32),
     }
     if manifesto["lote"] < 1:
@@ -170,13 +173,11 @@ def executar(destino, tipo):
     import tensorflow as tf
 
     gpu = manifesto["gpu"]
-    indice = int(gpu["indice"]) if gpu else None
-    memoria = float(gpu.get("memoria_gib", 0)) * 1024
-    ativo = int(gpu.get("tempo_ativo_pct", 100))
-    pausa = int(gpu.get("pausa_ms", 0))
-    if gpu and (indice < 0 or not np.isfinite(memoria) or memoria < 1 or pausa < 0 or not 1 <= ativo <= 100):
-        raise ValueError("Configuração de GPU inválida")
-    configurar_gpu(tf.config, indice, int(memoria) if gpu else None)
+    recurso = ler_gpu(gpu) if gpu else {
+        "gpu": None, "memoria_gpu_mib": None, "tempo_ativo_pct": 100, "pausa_ms": 0,
+    }
+    ativo, pausa = recurso["tempo_ativo_pct"], recurso["pausa_ms"]
+    configurar_gpu(tf.config, recurso["gpu"], recurso["memoria_gpu_mib"])
     modelo = tf.keras.models.load_model(Path(manifesto["modelos"][tipo]["pasta"]) / "melhor.keras", compile=False)
     if modelo.input_shape != (None, 224, 224, 3) or modelo.output_shape != (None, 1):
         raise ValueError("Formato do modelo incompatível com o carregador")
@@ -260,7 +261,7 @@ def aguardar_gpu(manifesto):
     gpu = manifesto["gpu"]
     if not gpu:
         return
-    limite = float(gpu["memoria_gib"]) * 1024 + 4096
+    limite = ler_gpu(gpu)["memoria_gpu_mib"] + 4096
     while True:
         linhas = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=memory.free,utilization.gpu", "--format=csv,noheader,nounits",
@@ -281,7 +282,8 @@ def main():
     parser.add_argument("--preparar", action="store_true", help="Conferir e congelar o manifesto antes de inferir")
     parser.add_argument("--tipo", choices=TIPOS, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    destino = args.saida.resolve()
+    args.config = args.config.expanduser().resolve()
+    destino = args.saida.expanduser().resolve()
     if args.preparar:
         preparar(args.config.resolve(), destino)
         return

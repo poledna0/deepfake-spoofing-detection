@@ -1,5 +1,5 @@
 """Entrada organizada para os treinos individuais da P1."""
-from experimentos.treinar_p1 import main
+from experimentos.p1_treino_2019.treinar import main
 
 if __name__ == "__main__":
     main()

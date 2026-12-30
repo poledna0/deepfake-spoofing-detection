@@ -7,7 +7,40 @@ O [diário dos experimentos](../docs/12-linha-do-tempo.md) registra a ordem de e
 | [p1_treino_2019](p1_treino_2019/README.md) | Qual representação e configuração aprende melhor no desenvolvimento? | Treino e dev de 2019 | Checkpoint e escores de desenvolvimento de cada um dos sete mapas |
 | [p1_generalizacao_2019](p1_generalizacao_2019/README.md) | Quanto o erro aumenta em combinações acústicas inéditas? | Checkpoints congelados e eval de 2019 | Tabela comum dos sete mapas, por condição vista e inédita |
 
-Os módulos na raiz de experimentos fornecem treino, leitura de dados, métricas, controle da GPU e testes compartilhados. As entradas existentes continuam disponíveis para reproduzir execuções anteriores.
+## Estrutura do código
+
+| Pasta | Responsabilidade |
+| --- | --- |
+| comum/ | Métricas oficiais, interpretação da GPU, pausas, raízes de caminhos e leitura dos catálogos P1 |
+| p1_treino_2019/ | Treinador, configuração de exemplo e teste sintético das duas fases |
+| p1_generalizacao_2019/ | Manifesto, inferência congelada e consolidação da avaliação |
+| testes/ | Testes automatizados de métricas, dados, GPU, caminhos e generalização |
+| saida/ | Cache do avaliador e resultados locais, ignorados pelo Git |
+
+Os arquivos pequenos treinar_p1.py, testar_fluxo.py, avaliador_2019.py, metricas.py e dados_p1.py na raiz encaminham os imports e comandos antigos para a implementação organizada. Isso permite reproduzir comandos registrados nos primeiros experimentos. As implementações vivem nas pastas acima.
+
+Treino e avaliação compartilham comum/recursos.py para interpretar índice da GPU, memória, tempo ativo e pausa mínima. A avaliação lê diretamente esses componentes comuns. Os arquivos de configuração de exemplo ficam junto da etapa que os utiliza.
+
+## Regras dos caminhos
+
+Caminhos de dados relativos dentro de um TXT são resolvidos em relação à pasta desse TXT. Isso inclui espectrogramas, saida, asv_dev, asv_eval e cada entrada em modelos. O símbolo ~ representa o home da conta que executa Python. Um caminho absoluto continua absoluto.
+
+O caminho de --config e o de --saida fornecidos no comando são resolvidos a partir do diretório do terminal, com expansão de ~. Use caminhos absolutos nos scripts tmux. Os caminhos padrão do treinador e o cache oficial usam a raiz física do projeto, calculada em comum/caminhos.py. O cache continua em experimentos/saida/tdcf2019.zip.
+
+Copie p1_treino_2019/config.exemplo.txt para preparacao_dados/saida/gpu.txt antes de ajustar os caminhos. O exemplo tem caminhos relativos pensados para essa cópia. Para generalização, o exemplo usa caminhos absolutos do serra2, que precisam ser ajustados em outra máquina.
+
+## Conferências
+
+Execute na raiz do projeto.
+
+~~~bash
+python -m unittest discover -s experimentos -v
+python -m experimentos.p1_treino_2019 --help
+python -m experimentos.p1_generalizacao_2019.avaliar --help
+python -m experimentos.p1_treino_2019.testar_fluxo --ajuste completo
+~~~
+
+O teste sintético precisa dos catálogos locais de treino e dev, mas gera matrizes temporárias. Ele verifica as duas fases, o salvamento e a reprodução dos escores. Os testes de caminhos cobrem o cache, as opções da GPU, o diretório de execução e a compatibilidade dos imports antigos.
 
 ## Organização das execuções novas
 

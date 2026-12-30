@@ -8,7 +8,7 @@ Esta etapa atende ao pedido do orientador de comparar condições conhecidas e i
 
 - avaliar.py prepara o manifesto, executa um modelo por processo e consolida a tabela.
 - config.exemplo.txt lista os sete checkpoints, os CSVs, a pasta dos mapas e os recursos da GPU.
-- test_avaliacao.py verifica o limiar fixo, a detecção de arquivos alterados e a inferência seguida da consolidação em CPU.
+- ../testes/test_generalizacao.py verifica o limiar fixo, a detecção de arquivos alterados e a inferência seguida da consolidação em CPU.
 
 Execute os comandos na raiz do repositório. Copie config.exemplo.txt para uma pasta local ignorada, ajuste os caminhos e prepare uma saída nova.
 

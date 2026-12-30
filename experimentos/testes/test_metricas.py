@@ -7,9 +7,9 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from experimentos.avaliador_2019 import PACOTE, oficial, taxas_asv
-from experimentos.metricas import medir
-from experimentos.treinar_p1 import resumir_condicoes
+from experimentos.comum.avaliador_2019 import PACOTE, oficial, taxas_asv
+from experimentos.comum.metricas import medir
+from experimentos.p1_treino_2019.treinar import resumir_condicoes
 
 
 class TesteMetricas(unittest.TestCase):
