@@ -1,5 +1,7 @@
 # ASVspoof PA · guia de estudo e execução
 
+Para retomar o trabalho em outra sessão ou com outro agente, comece pela [passagem de contexto](00-continuar-o-trabalho.md).
+
 **Uma gravação da voz certa pode enganar um sistema de reconhecimento de locutor?** Nosso projeto investiga se um detector consegue reconhecer a reprodução de uma gravação mesmo quando mudam a sala, o microfone e o aparelho de reprodução.
 
 Para apresentar o andamento, mostre a preparação dos dados, a primeira comparação dos sete mapas e a melhora da CQT com ajuste completo. O [registro dos resultados](11-resultados-piloto.md) explica o protocolo, os números e o que ainda falta medir.
