@@ -10,3 +10,5 @@ Investigamos se modelos especializados em diferentes condições acústicas reco
 - Para estudar, comece pelos [fundamentos](docs/01-fundamentos.md) e pela [galeria dos sete mapas](docs/02-espectrogramas.md).
 - Para reproduzir o trabalho, consulte a [conversão](docs/03-conversao.md), os [catálogos](docs/04-catalogos.md) e o [carregamento](docs/05-tensorflow.md).
 - Para a reunião, abra o [plano experimental](docs/07-plano-experimental.md) e o [roteiro de apresentação](docs/09-apresentacao.md).
+
+A [linha do tempo](docs/12-linha-do-tempo.md) explica as decisões e a ordem dos experimentos. A etapa atual é [avaliar os sete modelos em condições vistas e inéditas do PA 2019](docs/13-generalizacao-2019.md).

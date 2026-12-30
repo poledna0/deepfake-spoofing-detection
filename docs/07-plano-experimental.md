@@ -15,9 +15,11 @@
 
 **Regra para todas as etapas:** só os dados simulados de 2019 podem orientar treino e escolhas. Avaliar todos os sistemas predeterminados no PA 2021 depois de fechar P1 a P4. O resultado externo mede transferência. Se a melhor arquitetura em 2019 perder a liderança em 2021, registraremos essa mudança de ordem sem refazer a seleção.
 
-## Etapa atual — comparação das representações e ajuste da P1
+## Etapa atual — generalização da P1 em 2019
 
 A segunda rodada com ajuste completo terminou para os sete mapas em 30/12/2026. Todos melhoraram. A CQT terminou com EER de 1,87% em desenvolvimento. Consulte a [comparação com a primeira rodada](11-resultados-piloto.md) antes de interpretar a generalização.
+
+O [novo experimento de generalização](13-generalizacao-2019.md) usa os sete modelos congelados. A [linha do tempo](12-linha-do-tempo.md) conecta a preparação, as duas rodadas de treino e o teste das condições reservadas.
 
 **Como ler este plano.** Os itens marcados e as contagens descrevem execuções realizadas. P1 a P4 descrevem o que queremos medir. A primeira rodada usa o grupo 0 como reserva piloto. [Resumo dos modelos e das métricas](06-modelos-e-metricas.md)
 

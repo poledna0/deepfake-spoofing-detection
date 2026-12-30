@@ -1,0 +1,24 @@
+# Caminhos relativos partem deste arquivo. Copie para uma pasta ignorada pelo Git.
+[geral]
+espectrogramas = /home/hpoledna/piloto-p1-837c536/pibic-espectrogramas
+saida = /home/hpoledna/piloto-p1-837c536/preparacao_dados/saida
+formato = npz
+tamanho = 224 224
+grupo = 0
+lote = 32
+asv_eval = /home/hpoledna/piloto-p1-837c536/asv-eval/ASVspoof2019.PA.asv.eval.gi.trl.scores.txt
+
+[gpu]
+indice = 0
+memoria_gib = 10
+tempo_ativo_pct = 70
+pausa_ms = 0
+
+[modelos]
+cqt = /home/hpoledna/piloto-p1-837c536/completo-cqt
+logmel = /home/hpoledna/piloto-p1-837c536/completo-logmel
+stft = /home/hpoledna/piloto-p1-837c536/completo-stft
+multitaper = /home/hpoledna/piloto-p1-837c536/completo-multitaper
+group_delay = /home/hpoledna/piloto-p1-837c536/completo-group_delay
+lpc = /home/hpoledna/piloto-p1-837c536/completo-lpc
+stft_alta = /home/hpoledna/piloto-p1-837c536/completo-stft_alta
