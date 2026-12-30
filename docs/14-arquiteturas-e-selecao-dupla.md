@@ -46,4 +46,6 @@ O teto de memória e a pausa vêm da seção gpu do TXT. A nova rodada usa teto 
 
 O teste sintético com EfficientNet-B0 passou pelas duas fases em CPU e reproduziu os escores após carregar o modelo salvo. O teste de seleção força EER e min t-DCF a preferirem épocas diferentes e verifica que o checkpoint principal e a parada seguem o min t-DCF. A bateria completa tem 24 testes.
 
-Ainda não há resultado real desta rodada documentado. Ao terminar, reproduzir os dois critérios a partir dos escores dev e registrar as comparações por mapa. Uma melhora só poderá ser afirmada após essa conferência.
+A fila foi instalada no serra2 em 30/12/2026 às 13h42, na sessão tmux p1-arquiteturas-2019. O diretório é ~/p1-arquiteturas-2019-3012/, com config.txt, executar.sh e fila.log. Cada modelo salva seus artefatos em efficientnetb0-<tipo>/. O processo de resumo grava comparacao_dev.csv após os sete concluírem. O teste rápido com CQT precede os treinos completos. O código da execução é o commit 02b3260.
+
+Ainda não há resultado do treino completo desta rodada documentado. Ao terminar, reproduzir os dois critérios a partir dos escores dev e registrar as comparações por mapa. Uma melhora só poderá ser afirmada após essa conferência.
