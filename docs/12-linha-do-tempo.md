@@ -71,3 +71,7 @@ Em 30/12/2026, após a consulta do eval de 2019, foi preparada uma [rodada de ar
 As próximas decisões seguem o [plano P1–P4](07-plano-experimental.md). Repetir sementes e grupos mede variabilidade. Comparar arquiteturas e quantidade/diversidade de condições completa os controles da P1. P2 combina especialistas da mesma arquitetura, P3 combina arquiteturas diferentes e P4 aprende a fusão com gating. O teste híbrido com waveform e Log-Mel continua como hipótese adicional aprovada.
 
 O PA Real 2019 permanece registrado como acesso solicitado. O PA 2021 será avaliação externa das configurações fechadas. Em cada nova etapa, criar a pasta, registrar pergunta e protocolo antes da execução, e acrescentar os resultados conferidos depois.
+
+## 8. Compara??o controlada de canais
+
+Em 30/12/2026, o usu?rio pediu comparar a mesma arquitetura com um canal cinza e tr?s c?pias do cinza. Foram definidos dois protocolos ResNet50, com semente 42 e sete mapas cada. Os pesos ImageNet s?o preservados, com soma dos kernels de entrada no bra?o de um canal e centraliza??o comum nos dois. O [protocolo completo](../experimentos/p1_canais_2019/README.md) explica a adapta??o, as diferen?as em rela??o ?s rodadas anteriores e as limita??es. A verifica??o local reproduziu o modelo salvo e encontrou diferen?a m?xima inicial de 0,000001192 entre as sa?das dos dois bra?os. Resultados de classifica??o ainda pendentes.

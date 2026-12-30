@@ -55,6 +55,10 @@ class TesteDadosP1(unittest.TestCase):
             imagem = ler_matriz(caminho, "stft", (3, 2))
             self.assertEqual(imagem.dtype, np.float32)
             np.testing.assert_array_equal(imagem, np.repeat(matriz[::-1, :, None], 3, axis=2))
+            cinza = ler_matriz(caminho, "stft", (3, 2), canais=1)
+            np.testing.assert_array_equal(cinza, imagem[:, :, :1])
+            with self.assertRaises(ValueError):
+                ler_matriz(caminho, "stft", (3, 2), canais=2)
 
     def test_varredura_continua_depois_de_erros(self):
         with TemporaryDirectory() as pasta:

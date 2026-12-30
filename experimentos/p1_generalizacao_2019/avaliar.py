@@ -179,7 +179,7 @@ def executar(destino, tipo):
     ativo, pausa = recurso["tempo_ativo_pct"], recurso["pausa_ms"]
     configurar_gpu(tf.config, recurso["gpu"], recurso["memoria_gpu_mib"])
     modelo = tf.keras.models.load_model(Path(manifesto["modelos"][tipo]["pasta"]) / "melhor.keras", compile=False)
-    if modelo.input_shape != (None, 224, 224, 3) or modelo.output_shape != (None, 1):
+    if modelo.input_shape not in ((None, 224, 224, 1), (None, 224, 224, 3)) or modelo.output_shape != (None, 1):
         raise ValueError("Formato do modelo incompatível com o carregador")
     pasta = destino / tipo
     pasta.mkdir(exist_ok=False)
@@ -191,7 +191,8 @@ def executar(destino, tipo):
     for parte in PARTES:
         registros = ler_csv(Path(manifesto["catalogos"][parte]))
         dataset = dataset_registros([(r[tipo], int(r["classe"])) for r in registros],
-                                    Path(manifesto["npz"]), tipo, lote=manifesto["lote"])
+                                    Path(manifesto["npz"]), tipo, lote=manifesto["lote"],
+                                    canais=modelo.input_shape[-1])
         valores = []
         for lote, (imagens, _) in enumerate(dataset, 1):
             inicio = perf_counter()

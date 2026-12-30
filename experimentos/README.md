@@ -50,3 +50,7 @@ Use uma pasta nova para cada experimento, grupo e execução, por exemplo `exper
 O Git guarda o protocolo, as decisões e tabelas agregadas em docs/resultados. Os NPZs, checkpoints e escores por gravação ficam no armazenamento do experimento. O manifesto da avaliação registra hashes dos checkpoints, catálogos e escores dev para conferir exatamente quais arquivos foram usados.
 
 Os próximos experimentos de quantidade/diversidade de condições, arquiteturas e sementes entram na P1. P2, P3 e P4 terão pastas e protocolos próprios quando forem implementados. O PA 2021 fica reservado à avaliação externa após as escolhas experimentais.
+
+## Compara??o de canais
+
+A pasta [p1_canais_2019](p1_canais_2019/README.md) re?ne os protocolos de um e tr?s canais da ResNet50. Ambos reutilizam o executor de protocolos e guardam sa?das pr?prias. O verificador CPU pode ser executado com `python -m experimentos.p1_canais_2019.verificar`.

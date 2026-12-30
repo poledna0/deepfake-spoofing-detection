@@ -15,6 +15,12 @@ from preparacao_dados.gerar_catalogos import ler_configuracao
 
 
 class TesteProtocolos(unittest.TestCase):
+    def test_comparacao_canais_muda_so_entrada(self):
+        raiz = RAIZ_PROJETO / "experimentos/p1_canais_2019/protocolos"
+        a, b = [dict(ler_configuracao(raiz / f"resnet50_cinza{n}_grupo0_semente42/treino.txt")["treino"])
+                for n in (1, 3)]
+        self.assertEqual([c for c in a if a[c] != b[c]], ["entrada"])
+
     def test_diferenca_controlada_entre_arquiteturas(self):
         raiz = RAIZ_PROJETO / "experimentos/p1_arquiteturas_2019/protocolos"
         a = dict(ler_configuracao(raiz / "efficientnetb0_grupo0_semente42/treino.txt")["treino"])

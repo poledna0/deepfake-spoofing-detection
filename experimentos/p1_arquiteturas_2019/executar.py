@@ -21,11 +21,13 @@ OPCOES = ("arquitetura", "criterio", "grupo", "semente", "lote", "ajuste", "taxa
 
 def comando(protocolo, config, tipo, saida, teste=False):
     secao = ler_configuracao(protocolo)["treino"]
-    if set(secao) != set(OPCOES):
+    if set(secao) - set(OPCOES) - {"entrada"} or not set(OPCOES) <= set(secao):
         raise ValueError("O protocolo deve declarar exatamente todas as opções de treino")
     cli = ["--config", str(config), "--tipos", tipo, "--saida", str(saida)]
     for opcao in OPCOES:
         cli.extend(["--" + opcao.replace("_", "-"), secao[opcao]])
+    if "entrada" in secao:
+        cli.extend(["--entrada", secao["entrada"]])
     if "gpu" in ler_configuracao(config):
         cli.append("--exigir-gpu")
     if teste:

@@ -10,10 +10,12 @@ from espectrogramas.representacoes import TIPOS
 from preparacao_dados.gerar_catalogos import ler_configuracao, ler_npz, resolver, PARTICOES
 
 
-def ler_matriz(caminho, tipo, tamanho=(224, 224)):
+def ler_matriz(caminho, tipo, tamanho=(224, 224), canais=3):
+    if canais not in (1, 3):
+        raise ValueError("Use um ou três canais")
     matriz = ler_npz(caminho, tipo, tamanho)
     # Frequências altas no topo, três canais para as redes de imagem pré-treinadas.
-    return np.repeat(matriz[::-1, :, None], 3, axis=2).astype(np.float32)
+    return np.repeat(matriz[::-1, :, None], canais, axis=2).astype(np.float32)
 
 
 def criar_dataset(catalogo, raiz, tipo, tamanho=(224, 224), lote=32, treino=False, semente=42):
@@ -29,7 +31,7 @@ def criar_dataset(catalogo, raiz, tipo, tamanho=(224, 224), lote=32, treino=Fals
     return preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, 4096)
 
 
-def dataset_registros(registros, raiz, tipo, tamanho=(224, 224), lote=32, treino=False, semente=42):
+def dataset_registros(registros, raiz, tipo, tamanho=(224, 224), lote=32, treino=False, semente=42, canais=3):
     """Materializa só os caminhos e rótulos. As matrizes são abertas em paralelo por lote."""
     import tensorflow as tf
 
@@ -38,16 +40,16 @@ def dataset_registros(registros, raiz, tipo, tamanho=(224, 224), lote=32, treino
     caminhos = [str(Path(raiz) / caminho) for caminho, _ in registros]
     classes = [classe for _, classe in registros]
     dataset = tf.data.Dataset.from_tensor_slices((caminhos, classes))
-    return preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, len(registros))
+    return preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, len(registros), canais)
 
 
-def preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, buffer):
+def preparar_lotes(dataset, tipo, tamanho, lote, treino, semente, buffer, canais=3):
     import tensorflow as tf
 
     def carregar(caminho, classe):
-        imagem = tf.numpy_function(lambda p: ler_matriz(np.asarray(p).item().decode("utf-8"), tipo, tamanho),
+        imagem = tf.numpy_function(lambda p: ler_matriz(np.asarray(p).item().decode("utf-8"), tipo, tamanho, canais),
                                   [caminho], tf.float32)
-        imagem.set_shape((tamanho[1], tamanho[0], 3))
+        imagem.set_shape((tamanho[1], tamanho[0], canais))
         return imagem, classe
 
     if treino:

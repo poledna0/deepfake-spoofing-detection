@@ -35,6 +35,7 @@ def argumentos(argv=None):
     parser.add_argument("--ajuste", choices=("conv5", "completo"), default="conv5")
     parser.add_argument("--taxa-ajuste", type=float, default=1e-5)
     parser.add_argument("--arquitetura", choices=("resnet50", "efficientnetb0"), default="resnet50")
+    parser.add_argument("--entrada", choices=("padrao", "cinza1", "cinza3"), default="padrao")
     parser.add_argument("--criterio", choices=("eer", "min_tdcf"), default="eer")
     parser.add_argument("--saida", type=Path, help="Pasta nova para esta execução")
     modos = parser.add_mutually_exclusive_group()
@@ -47,6 +48,8 @@ def argumentos(argv=None):
     parser.add_argument("--exigir-gpu", action="store_true", help="Interromper se o TensorFlow só encontrar CPU")
     parser.add_argument("--cpu", action="store_true", help="Ignorar a seção [gpu] e usar somente CPU")
     args = parser.parse_args(argv)
+    if args.entrada != "padrao" and args.arquitetura != "resnet50":
+        parser.error("A comparação de canais foi definida somente para ResNet50")
     args.config = args.config.expanduser().resolve()
     if args.saida is not None:
         args.saida = args.saida.expanduser().resolve()
@@ -81,14 +84,31 @@ def argumentos(argv=None):
     return args
 
 
-def criar_modelo(keras, tipo, arquitetura="resnet50"):
+def criar_modelo(keras, tipo, arquitetura="resnet50", entrada_modo="padrao", semente=42):
     construtor = {"resnet50": keras.applications.ResNet50, "efficientnetb0": keras.applications.EfficientNetB0}
     base = construtor[arquitetura](include_top=False, weights="imagenet", pooling="avg",
                                   input_shape=(224, 224, 3))
+    canais = 1 if entrada_modo == "cinza1" else 3
+    if entrada_modo == "cinza1":
+        referencia = base
+        base = keras.applications.ResNet50(include_top=False, weights=None, pooling="avg",
+                                          input_shape=(224, 224, 1))
+        for camada in base.layers:
+            if not camada.weights:
+                continue
+            pesos = referencia.get_layer(camada.name).get_weights()
+            if camada.name == "conv1_conv":
+                pesos[0] = pesos[0].sum(axis=2, keepdims=True)
+            camada.set_weights(pesos)
     base.trainable = False
-    entrada = keras.Input((224, 224, 3), name=tipo)
+    entrada = keras.Input((224, 224, canais), name=tipo)
     # EfficientNet já inclui o Rescaling e recebe pixels em 0–255.
-    x = keras.applications.resnet.preprocess_input(entrada) if arquitetura == "resnet50" else entrada
+    if entrada_modo != "padrao":
+        # Mesma centralização nos dois braços para preservar a equivalência inicial.
+        x = keras.layers.Rescaling(1.0, offset=-(103.939 + 116.779 + 123.68) / 3)(entrada)
+        keras.utils.set_random_seed(semente)
+    else:
+        x = keras.applications.resnet.preprocess_input(entrada) if arquitetura == "resnet50" else entrada
     x = base(x, training=False)
     x = keras.layers.Dropout(0.3)(x)
     saida = keras.layers.Dense(1, dtype="float32", name="logit_spoof")(x)
@@ -245,7 +265,8 @@ def treinar(args, raiz, pasta, dados):
             exemplo = next(c for c, alvo in pares if alvo == classe)
             ler_matriz(raiz / exemplo, tipo)
         datasets[parte] = dataset_registros(pares, raiz, tipo, lote=args.lote,
-                                            treino=parte == "train", semente=args.semente)
+                                            treino=parte == "train", semente=args.semente,
+                                            canais=1 if args.entrada == "cinza1" else 3)
 
     contagens = np.bincount([r["classe"] for r in dados["train"]])
     pesos = {i: float(contagens.sum() / (2 * n)) for i, n in enumerate(contagens)}
@@ -274,7 +295,7 @@ def treinar(args, raiz, pasta, dados):
     selecao = criar_selecao(keras, datasets["dev"], dados["dev"], destino, args.paciencia, args.teste_rapido,
                             args.pausa_ms, args.tempo_ativo_pct, referencia["taxas"] if referencia else None,
                             args.criterio)
-    modelo = criar_modelo(keras, tipo, args.arquitetura)
+    modelo = criar_modelo(keras, tipo, args.arquitetura, args.entrada, args.semente)
     for fase, epocas, taxa in fases:
         if epocas == 0:
             continue
@@ -304,7 +325,7 @@ def treinar_sequencia(args):
     destino.mkdir(parents=True, exist_ok=False)
     comuns = [sys.executable, "-m", "experimentos.p1_treino_2019", "--config", str(args.config)]
     for chave in ("grupo", "lote", "semente", "epocas_cabeca", "epocas_ajuste", "paciencia",
-                  "ajuste", "taxa_ajuste", "arquitetura", "criterio"):
+                  "ajuste", "taxa_ajuste", "arquitetura", "criterio", "entrada"):
         valor = getattr(args, chave)
         if valor is not None:
             comuns.extend(["--" + chave.replace("_", "-"), str(valor)])
