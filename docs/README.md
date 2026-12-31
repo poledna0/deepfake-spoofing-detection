@@ -2,7 +2,7 @@
 
 **Uma gravação da voz certa pode enganar um sistema de reconhecimento de locutor?** Nosso projeto investiga se um detector consegue reconhecer a reprodução de uma gravação mesmo quando mudam a sala, o microfone e o aparelho de reprodução.
 
-Para apresentar o andamento, mostre a preparação dos dados, a primeira comparação dos sete mapas e a melhora da CQT com ajuste completo. O [registro dos resultados](11-resultados-piloto.md) explica o protocolo, os números e o que ainda falta medir.
+Para apresentar o andamento, siga a [linha do tempo](12-linha-do-tempo.md). A preparação, as duas rodadas iniciais e a generalização em 2019 têm resultados conferidos. Os [resultados parciais atuais](15-resultados-parciais-2019.md) e a [complementaridade dos erros](16-complementaridade-dos-erros.md) distinguem o que já foi medido dos controles pendentes. O [guia de reprodução dos números](17-como-reproduzir-cada-numero.md) detalha cada decisão e contagem.
 
 ## O que o orientador pediu e onde entra a nossa ideia
 
@@ -30,6 +30,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Comparar arquiteturas e critérios | [14 · Arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md) | Testar EfficientNet-B0 e preservar os melhores checkpoints por min t-DCF e EER. |
 | Acompanhar os resultados parciais | [15 · Arquiteturas e canais](15-resultados-parciais-2019.md) | Distinguir resultados concluídos, controles pendentes e limitações das conclusões. |
 | Investigar a diversidade dos modelos | [16 · Complementaridade dos erros](16-complementaridade-dos-erros.md) | Identificar erros comuns e exclusivos sem confundir um limite ideal com resultado de ensemble. |
+| Reproduzir uma afirmação numérica | [17 · Da gravação à contagem](17-como-reproduzir-cada-numero.md) | Reconstruir decisões, conferir os 276 exemplos e entender quais arquivos sustentam cada conta. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 

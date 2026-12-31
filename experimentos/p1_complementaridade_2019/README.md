@@ -1,5 +1,7 @@
 # P1 · Complementaridade dos erros
 
+Para reconstruir um par a partir dos escores originais e exportar todos os IDs de cada categoria, use o módulo `explicar_par`. O [guia passo a passo](../../docs/17-como-reproduzir-cada-numero.md) apresenta o comando completo, o exemplo fictício e a matriz real de contagens. A reconstrução confere também a origem dos dados e a tabela agregada.
+
 O [guia explicado](../../docs/16-complementaridade-dos-erros.md) apresenta a pergunta, os cálculos, as limitações e a relação com P2 e P3. Este módulo analisa escores dev já salvos, sem importar TensorFlow, carregar pesos ou gerar novas predições na GPU.
 
 ## Executar

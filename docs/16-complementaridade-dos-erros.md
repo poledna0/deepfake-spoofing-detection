@@ -2,6 +2,8 @@
 
 [Índice](README.md) · [Código e comando](../experimentos/p1_complementaridade_2019/README.md)
 
+O [passo a passo da gravação à contagem](17-como-reproduzir-cada-numero.md) detalha os arquivos, apresenta um exemplo fictício, demonstra as quatro categorias do par CQT/multitaper e explica como exportar os IDs reais que sustentam os números.
+
 ## Por que preparar isso enquanto os modelos treinam
 
 Um modelo pode ter EER baixo e cometer quase todos os mesmos erros de outro. Combinar os dois pode oferecer pouca diversidade. Outro modelo, mesmo individualmente inferior, pode acertar parte dos exemplos que o primeiro erra. Isso é uma hipótese de complementaridade, cuja utilidade depende da fusão que conseguirmos aprender ou definir.

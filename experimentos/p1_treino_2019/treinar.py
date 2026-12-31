@@ -1,4 +1,4 @@
-"""Treina uma ResNet50 por representação do ASVspoof PA 2019 na P1."""
+"""Treina ResNet50 ou EfficientNet-B0 por representação do PA 2019 na P1."""
 
 import argparse
 import csv

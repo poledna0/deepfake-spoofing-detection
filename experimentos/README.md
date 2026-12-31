@@ -37,12 +37,15 @@ Execute na raiz do projeto.
 
 ~~~bash
 python -m unittest discover -s experimentos -v
+python -m experimentos.verificar_documentacao
 python -m experimentos.p1_treino_2019 --help
 python -m experimentos.p1_generalizacao_2019.avaliar --help
 python -m experimentos.p1_treino_2019.testar_fluxo --ajuste completo
 ~~~
 
 O teste sintético precisa dos catálogos locais de treino e dev, mas gera matrizes temporárias. Ele verifica as duas fases, o salvamento e a reprodução dos escores. Os testes de caminhos cobrem o cache, as opções da GPU, o diretório de execução e a compatibilidade dos imports antigos.
+
+O verificador de documentação confere destinos de links locais e a consistência das contagens nas tabelas públicas de complementaridade. Ele não consulta sites externos nem valida âncoras internas. O [guia de reprodução dos números](../docs/17-como-reproduzir-cada-numero.md) explica como reconstruir também as decisões por gravação.
 
 ## Organização das execuções novas
 

@@ -1,6 +1,6 @@
 # deepfake-spoofing-detection
 
-Repository for two distinct research projects on latent representations for deepfake and audio spoofing detection, sharing a common codebase with project-specific adaptations.
+Código e documentação da investigação de representações, modelos e generalização na detecção de ataques de replay com ASVspoof PA.
 
 ## ASVspoof PA · detecção de replay
 
@@ -12,4 +12,4 @@ Investigamos se modelos especializados em diferentes condições acústicas reco
 - Para reproduzir o trabalho, consulte a [conversão](docs/03-conversao.md), os [catálogos](docs/04-catalogos.md) e o [carregamento](docs/05-tensorflow.md).
 - Para a reunião, abra o [plano experimental](docs/07-plano-experimental.md) e o [roteiro de apresentação](docs/09-apresentacao.md).
 
-A [linha do tempo](docs/12-linha-do-tempo.md) explica as decisões e a ordem dos experimentos. A etapa atual é [avaliar os sete modelos em condições vistas e inéditas do PA 2019](docs/13-generalizacao-2019.md).
+A [linha do tempo](docs/12-linha-do-tempo.md) explica as decisões e a ordem dos experimentos. A [avaliação inicial de generalização em 2019](docs/13-generalizacao-2019.md) terminou. A rodada seguinte compara arquiteturas, sementes e canais; o [registro parcial de 31/12](docs/15-resultados-parciais-2019.md) identifica os treinos já conferidos. A [análise dos erros](docs/16-complementaridade-dos-erros.md) investiga diversidade entre os modelos. O [passo a passo de reprodução](docs/17-como-reproduzir-cada-numero.md) explica de onde vêm os números e como conferir os IDs.

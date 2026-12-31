@@ -1,4 +1,4 @@
-"""Conferência dos espectrogramas do acervo e preparação da rodada piloto de STFT."""
+"""Conferência dos sete espectrogramas e preparação das rodadas da P1."""
 
 import csv
 import json

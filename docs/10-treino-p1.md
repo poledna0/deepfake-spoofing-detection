@@ -6,6 +6,8 @@
 
 Os [resultados medidos](11-resultados-piloto.md) mostram as duas configurações e explicam o checkpoint, a parada antecipada e a redução da taxa.
 
+Este capítulo descreve o piloto histórico com ResNet50 e seleção principal por EER. A rodada posterior compara também EfficientNet-B0 e usa min t-DCF como critério principal, preservando um checkpoint adicional por EER. Para reproduzir essa rodada, use o [protocolo de arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md). Não misture os critérios ao comparar as tabelas das etapas.
+
 ## O que entra na rede
 
 Imagine uma linha do CSV. O programa usa a coluna do mapa escolhido para abrir uma matriz e `classe` para conferir a resposta durante o aprendizado. O ID permite descobrir depois qual gravação produziu cada escore. Locutor, condição acústica e tipo de ataque entram nas conferências e nos relatórios. A rede recebe somente a imagem.

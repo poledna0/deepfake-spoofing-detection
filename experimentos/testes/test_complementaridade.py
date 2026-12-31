@@ -13,9 +13,37 @@ from experimentos.comum.metricas import medir
 from experimentos.p1_complementaridade_2019.analisar import (
     METADADOS, alinhar, comparar_erros, contagens, ler_modelo, main, ponto_operacional,
 )
+from experimentos.p1_complementaridade_2019.explicar_par import main as explicar_par
 
 
 class TesteComplementaridade(unittest.TestCase):
+    def test_reconstroi_par_invertido_e_detecta_tabela_alterada(self):
+        with TemporaryDirectory() as temp:
+            raiz = Path(temp)
+            self.fixture(raiz, "a")
+            self.fixture(raiz, "b", reverso=True)
+            config = raiz / "analise.txt"
+            config.write_text("[modelos]\na = a\nb = b\n")
+            analise = raiz / "analise"
+            main(["--config", str(config), "--saida", str(analise)])
+            destino = raiz / "explicacao"
+            cli = ["--analise", str(analise), "--modelo-a", "b", "--modelo-b", "a", "--saida", str(destino)]
+            explicar_par(cli)
+            with (destino / "casos.csv").open() as f:
+                casos = list(csv.DictReader(f))
+            self.assertEqual(len(casos), 6)
+            self.assertEqual({r["categoria"] for r in casos}, {"ambos_acertam"})
+            with self.assertRaises(FileExistsError):
+                explicar_par(cli)
+            with (analise / "pares.csv").open() as f:
+                linhas = list(csv.DictReader(f))
+            linhas[0]["erros_ambos"] = "999"
+            with (analise / "pares.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=linhas[0]); w.writeheader(); w.writerows(linhas)
+            cli[-1] = str(raiz / "invalida")
+            with self.assertRaisesRegex(ValueError, "Contagem inconsistente"):
+                explicar_par(cli)
+
     def fixture(self, raiz, nome, reverso=False):
         pasta = raiz / nome
         pasta.mkdir()
