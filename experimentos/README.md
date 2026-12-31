@@ -51,6 +51,6 @@ O Git guarda o protocolo, as decisões e tabelas agregadas em docs/resultados. O
 
 Os próximos experimentos de quantidade/diversidade de condições, arquiteturas e sementes entram na P1. P2, P3 e P4 terão pastas e protocolos próprios quando forem implementados. O PA 2021 fica reservado à avaliação externa após as escolhas experimentais.
 
-## Compara??o de canais
+## Comparação de canais
 
-A pasta [p1_canais_2019](p1_canais_2019/README.md) re?ne os protocolos de um e tr?s canais da ResNet50. Ambos reutilizam o executor de protocolos e guardam sa?das pr?prias. O verificador CPU pode ser executado com `python -m experimentos.p1_canais_2019.verificar`.
+A pasta [p1_canais_2019](p1_canais_2019/README.md) reúne os protocolos de um e três canais da ResNet50. Ambos reutilizam o executor de protocolos e guardam saídas próprias. O verificador CPU pode ser executado com `python -m experimentos.p1_canais_2019.verificar`. O [registro parcial de 31/12](../docs/15-resultados-parciais-2019.md) documenta os resultados conferidos e os controles pendentes.

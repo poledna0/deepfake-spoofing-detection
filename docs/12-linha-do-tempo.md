@@ -72,8 +72,16 @@ As próximas decisões seguem o [plano P1–P4](07-plano-experimental.md). Repet
 
 O PA Real 2019 permanece registrado como acesso solicitado. O PA 2021 será avaliação externa das configurações fechadas. Em cada nova etapa, criar a pasta, registrar pergunta e protocolo antes da execução, e acrescentar os resultados conferidos depois.
 
-## 8. Compara??o controlada de canais
+## 8. Comparação controlada de canais
 
-Em 30/12/2026, o usu?rio pediu comparar a mesma arquitetura com um canal cinza e tr?s c?pias do cinza. Foram definidos dois protocolos ResNet50, com semente 42 e sete mapas cada. Os pesos ImageNet s?o preservados, com soma dos kernels de entrada no bra?o de um canal e centraliza??o comum nos dois. O [protocolo completo](../experimentos/p1_canais_2019/README.md) explica a adapta??o, as diferen?as em rela??o ?s rodadas anteriores e as limita??es. A verifica??o local reproduziu o modelo salvo e encontrou diferen?a m?xima inicial de 0,000001192 entre as sa?das dos dois bra?os. Resultados de classifica??o ainda pendentes.
+Em 30/12/2026, o usuário pediu comparar a mesma arquitetura com um canal cinza e três cópias do cinza. Foram definidos dois protocolos ResNet50, com semente 42 e sete mapas cada. Os pesos ImageNet são preservados, com soma dos kernels de entrada no braço de um canal e centralização comum nos dois. O [protocolo completo](../experimentos/p1_canais_2019/README.md) explica a adaptação, as diferenças em relação às rodadas anteriores e as limitações. A verificação local reproduziu o modelo salvo e encontrou diferença máxima inicial de 0,000001192 entre as saídas dos dois braços. Naquela consulta, os resultados de classificação ainda estavam pendentes.
 
-**Fila de canais confirmada ?s 14h29.** A sess?o `p1-canais-2019` aguarda o t?rmino dos protocolos anteriores. Os 14 treinos usam c?pia isolada em 2f3b7a5. Os 27 testes e a verifica??o de equival?ncia passaram tamb?m no serra2. O [registro da etapa](../experimentos/p1_canais_2019/README.md) cont?m os caminhos, crit?rios e limita??es.
+**Fila de canais confirmada às 14h29 de 30/12.** A programação inicial aguardava o término dos protocolos anteriores. Os 14 treinos usam cópia isolada em 2f3b7a5. Os 27 testes e a verificação de equivalência passaram também no serra2. O [registro da etapa](../experimentos/p1_canais_2019/README.md) contém os critérios e as limitações. O agendamento operacional foi ajustado posteriormente no servidor.
+
+## 9. Conferência parcial e retomada em 31/12/2026
+
+**Conferido às 11h49.** Foram concluídos 19 dos 42 treinos: sete EfficientNet-B0 de semente 42, sete ResNet50 de semente 42, dois EfficientNet-B0 de semente 43 e três ResNet50 de um canal. As métricas oficiais foram reproduzidas dos escores dos 38 checkpoints dos dois critérios desses modelos.
+
+A ResNet50 teve menor min t-DCF em cinco dos sete mapas na semente 42. A comparação completa de canais e a segunda semente ainda faltam. O [capítulo 15](15-resultados-parciais-2019.md) e seu CSV registram os números e as conclusões provisórias, sem substituir a avaliação anterior de generalização.
+
+A fila de canais havia parado em 30/12, na leitura concorrente de um arquivo durante o LPC. Os três modelos completos foram preservados, a tentativa incompleta foi arquivada e os mapas restantes foram retomados em 31/12 às 11h44 com leitura NPY serializada. A conferência de 500 arquivos em oito threads reproduziu a leitura serial. Os ajustes operacionais temporários ficam no servidor. A situação final e a comparação completa serão acrescentadas após a conclusão e a conferência dos demais treinos.

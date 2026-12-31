@@ -28,6 +28,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Seguir a sequência da pesquisa | [12 · Linha do tempo](12-linha-do-tempo.md) | Por que cada etapa foi feita e o que seus resultados permitem concluir. |
 | Testar as condições reservadas | [13 · Generalização em 2019](13-generalizacao-2019.md) | Avaliar os sete modelos congelados com condições vistas e inéditas. |
 | Comparar arquiteturas e critérios | [14 · Arquiteturas e seleção dupla](14-arquiteturas-e-selecao-dupla.md) | Testar EfficientNet-B0 e preservar os melhores checkpoints por min t-DCF e EER. |
+| Acompanhar os resultados parciais | [15 · Arquiteturas e canais](15-resultados-parciais-2019.md) | Distinguir resultados concluídos, controles pendentes e limitações das conclusões. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 
