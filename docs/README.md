@@ -31,6 +31,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Acompanhar os resultados parciais | [15 · Arquiteturas e canais](15-resultados-parciais-2019.md) | Distinguir resultados concluídos, controles pendentes e limitações das conclusões. |
 | Investigar a diversidade dos modelos | [16 · Complementaridade dos erros](16-complementaridade-dos-erros.md) | Identificar erros comuns e exclusivos sem confundir um limite ideal com resultado de ensemble. |
 | Reproduzir uma afirmação numérica | [17 · Da gravação à contagem](17-como-reproduzir-cada-numero.md) | Reconstruir decisões, conferir os 276 exemplos e entender quais arquivos sustentam cada conta. |
+| Preparar duas vistas no mesmo modelo | [18 · CQT + multitaper](18-multiview-cqt-multitaper.md) | Entender concatenação, cross-attention, pareamento e controles antes de treinar. |
 
 **Primeira leitura:** estude 01 e 02 com as imagens abertas. Depois siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09 sem consultar as respostas. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 

@@ -38,7 +38,10 @@ O [novo experimento de generalização](13-generalizacao-2019.md) usa os sete mo
 - [x] Testar o carregamento de um lote de STFT do treino de 2019 no TensorFlow.
 - [x] Rodar o teste rápido com NPZs reais e medir o EER no desenvolvimento completo do grupo 0.
 - [x] Concluir as duas rodadas dos sete mapas e reproduzir as métricas oficiais a partir dos escores salvos.
-- [x] Registrar as configurações congeladas e avaliar os sete checkpoints nas condições vistas e inéditas de 2019.\n- [x] Reproduzir as métricas oficiais dos 14 conjuntos de escores de teste.\n- [ ] Definir o próximo protocolo de desenvolvimento, considerando seleção por min t-DCF e repetição com outras sementes/grupos.
+- [x] Registrar as configurações congeladas e avaliar os sete checkpoints nas condições vistas e inéditas de 2019.
+- [x] Reproduzir as métricas oficiais dos 14 conjuntos de escores de teste.
+- [x] Definir o protocolo seguinte de arquiteturas e sementes, com seleção principal por min t-DCF.
+- [ ] Concluir a comparação de canais e sementes e definir os próximos controles acústicos.
 
 Os quatro catálogos foram gerados com sucesso no servidor capvaresca. A cópia local teve o SHA-256 do pacote conferido contra o servidor. Os resumos JSON e os CSVs estão em `preparacao_dados/saida/` na máquina de análise. Os pacotes já foram transferidos ao serra2, e a primeira rodada dos sete modelos terminou em 29/12/2026. Os resultados estão no [registro do piloto](11-resultados-piloto.md).
 
@@ -64,7 +67,7 @@ A [análise dos catálogos](04-catalogos.md#como-conferir-as-condições-de-2019
 | Dev | 200 | 900 | 20 |
 | Eval | 670 | 4.320 | 67 |
 
-No treino, um classificador que sempre responde `spoof` acertaria 90% das gravações e erraria todas as genuínas. Por isso vamos comparar os modelos por EER. Os nove códigos de ataque aparecem em todas as condições, mas no treino há de 12 a 440 exemplos por combinação de condição e ataque. Ao comparar especialistas, vamos registrar também essa distribuição.
+No treino, um classificador que sempre responde `spoof` acertaria 90% das gravações e erraria todas as genuínas. Por isso a acurácia isolada é insuficiente. O protocolo atual usa min t-DCF como critério principal e EER como métrica secundária; as primeiras rodadas selecionavam por EER e continuam identificadas assim. Os nove códigos de ataque aparecem em todas as condições, mas no treino há de 12 a 440 exemplos por combinação de condição e ataque. Ao comparar especialistas, vamos registrar também essa distribuição.
 
 **Entre bases**, os 67 IDs de locutor de `eval_2019` se repetem no subconjunto `eval` de 2021. A interseção deste subconjunto com treino e desenvolvimento de 2019 é vazia. A frase “zero locutores em comum” vale para os três pares internos de 2019. [Como reproduzir e interpretar a conferência](04-catalogos.md#quem-fala-em-que-ambiente-e-o-que-ficou-de-fora)
 
