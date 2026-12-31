@@ -113,3 +113,9 @@ Essa preparação não acrescenta modelos à fila nem modifica os treinos indivi
 ### Prioridade esclarecida após a preparação
 
 O usuário definiu que primeiro precisamos do MoE com especialistas individuais para servir de comparação. A sequência passou a ficar explícita no plano: completar P1, executar P2 e P3, estabelecer P4 de referência e, depois, investigar os modelos multiview e o MoE com experts multiview. O código CQT+multitaper já feito permanece disponível, mas não conta como experimento de detecção concluído nem como MoE pronto. Não houve alteração nas filas por essa atualização documental.
+
+## 13. Plano de estudos para a formação de base
+
+Em 31/12/2026, o usuário informou o título “MODELAGEM DE REPRESENTAÇÕES LATENTES PARA DETECÇÃO DE ATAQUES DE AUDIO SPOOFING” e pediu uma sequência de estudos para compreender o trabalho. O [capítulo 19](19-plano-de-estudos.md) organiza a orientação inicial e as etapas de programação, matemática, áudio, protocolos, representações, redes, espaço latente, treinamento, métricas, método experimental, ensembles, atenção, MoE e comunicação científica.
+
+Cada etapa tem objetivos, exercício, entrega ou critério de compreensão e referências. O roteiro distingue o título amplo do recorte PA atual e separa estudo de atenção/MoE da prioridade de execução dos experimentos. Essa atualização é educacional e não modifica os protocolos ou as filas.
