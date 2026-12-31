@@ -60,7 +60,8 @@ def main(argv=None):
                  {r["modelo_a"], r["modelo_b"]} == {args.modelo_a, args.modelo_b}]
     if len(pares) != 1:
         raise ValueError("Par ausente ou duplicado na tabela")
-    esperado = comparar_erros(*erros if pares[0]["modelo_a"] == args.modelo_a else erros[::-1])
+    erros_ordenados = erros if pares[0]["modelo_a"] == args.modelo_a else erros[::-1]
+    esperado = comparar_erros(*erros_ordenados)
     for campo, valor in esperado.items():
         registrado = pares[0][campo]
         if valor is None:

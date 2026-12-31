@@ -15,6 +15,12 @@ from experimentos.p1_generalizacao_2019.avaliar import (
 
 
 class TesteAvaliacao(unittest.TestCase):
+    def test_escore_igual_ao_limiar_e_rejeitado(self):
+        registros = [{"classe": c} for c in (0, 0, 1, 1)]
+        r = relatorio(registros, np.array([-2., -3., -2., 1.]), (0.05, 0.05, 0.1), 2.)
+        self.assertEqual(r["rejeicao_genuinos_limiar_dev"], 0.5)
+        self.assertEqual(r["aceitacao_replay_limiar_dev"], 0)
+
     def test_limiar_dev_permanece_fixo(self):
         registros = [{"classe": c} for c in (0, 0, 1, 1)]
         r = relatorio(registros, np.array([-3., -1., 1., 3.]), (0.05, 0.05, 0.1), 2.)

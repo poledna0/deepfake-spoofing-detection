@@ -100,6 +100,8 @@ A pasta nova recebe `casos.csv`, com os 19.800 IDs, rótulos, condições, logit
 
 Os arquivos individuais permanecem no armazenamento do experimento; o Git recebe as tabelas agregadas e a explicação. Os caminhos do manifesto precisam continuar acessíveis. Se os escores forem movidos ou mudarem desde a análise, refaça a análise em uma saída nova e preserve a origem anterior.
 
+**Execução confirmada em 31/12/2026.** O comando foi executado em CPU com código fixado em 19538d0, reconstruindo os 19.800 casos dos arquivos originais. As contagens coincidiram com a tabela acima, incluindo a troca de ordem A/B em relação ao CSV de pares. Os arquivos estão em `~/p1-explicacao-2019-3112/resultados/cqt_multitaper_01/`. A cópia de código dessa execução fica em `~/p1-explicacao-2019-3112/codigo/`. Os 32 testes então disponíveis passaram também no servidor. As filas de treino continuaram usando suas cópias anteriores.
+
 ## O que ainda falta para o relatório final
 
 Precisamos concluir a comparação de canais e sementes, conferir os escores restantes e atualizar as tabelas. Depois podemos definir e testar fusões e especialistas acústicos de acordo com P2/P3. Uma escolha motivada por esses dados precisa ser avaliada com um protocolo reservado; o PA 2021 continua sem uso no ajuste. O [plano do orientador](07-plano-experimental.md) define a sequência completa e os controles que ainda faltam.
@@ -116,6 +118,10 @@ python -m experimentos.verificar_documentacao
 ```
 
 O primeiro comando verifica o comportamento do código com casos de referência e arquivos pequenos. O segundo verifica a documentação e as tabelas públicas existentes; ele não valida as URLs externas ou as âncoras dos títulos. Esses comandos não percorrem os milhões de NPZs do servidor e não substituem a conferência dos resultados de cada execução. Nenhuma regeneração de espectrogramas foi indicada por esta revisão.
+
+Na conferência do código, encontramos uma diferença na regra de igualdade ao limiar: os indicadores operacionais do avaliador de generalização aceitavam o CM exatamente igual ao limiar, enquanto a nova análise rejeita esse caso. Padronizamos as próximas execuções para aceitar apenas CM estritamente maior que o limiar, com teste específico para a igualdade. Isso afeta as contagens operacionais em caso de empate e não altera o cálculo oficial de EER ou min t-DCF. As tabelas históricas do capítulo 13 continuam identificando a execução original; suas colunas de rejeição/aceitação no limiar dev seguem a convenção antiga. Ao comparar esses indicadores com uma execução nova, recalcular primeiro as contagens dos escores antigos sob a mesma convenção. Os escores salvos permitem essa atualização sem retreinar.
+
+Após acrescentar a regressão de igualdade ao limiar, a bateria local passou a ter 33 testes, todos aprovados. O verificador também confirmou os destinos locais de 31 documentos e as contas dos 14 modelos e 273 linhas da tabela de pares. Isso não representa auditoria de cada gravação do acervo nem prova de ausência de defeitos; delimita as verificações realizadas nesta revisão.
 
 Há trabalhos úteis enquanto o treinamento prossegue:
 

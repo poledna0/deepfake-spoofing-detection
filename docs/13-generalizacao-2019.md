@@ -2,6 +2,8 @@
 
 [Índice](README.md) · [Linha do tempo](12-linha-do-tempo.md) · [Código e comandos](../experimentos/p1_generalizacao_2019/README.md)
 
+**Nota de revisão em 31/12/2026.** Os valores históricos de EER e min t-DCF deste capítulo permanecem os da execução conferida. Nas colunas operacionais de rejeição/aceitação, essa execução aceitava o escore CM igual ao limiar dev. As próximas execuções padronizam aceitação somente acima do limiar. O [guia de reprodução](17-como-reproduzir-cada-numero.md) explica a diferença, que não muda as duas métricas oficiais. Para comparar as contagens operacionais antigas e novas, é preciso aplicar a mesma convenção aos escores salvos.
+
 ## Pergunta e relação com a orientação
 
 O orientador pediu para treinar modelos em subconjuntos de ambientes e avaliar sua capacidade de generalizar para ambientes e condições não observados. Nesta etapa, a pergunta é quanto o erro muda ao trocar uma combinação acústica conhecida por uma combinação excluída do treino e da validação.

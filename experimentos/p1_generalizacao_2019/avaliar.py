@@ -149,8 +149,8 @@ def relatorio(registros, escores, taxas, limiar):
     resultado = medir(classes, escores, taxas)
     resultado.update({
         "audios": len(registros), "bonafide": int(sum(classes == 0)), "spoof": int(sum(classes == 1)),
-        "rejeicao_genuinos_limiar_dev": float(np.mean(-escores[classes == 0] < limiar)),
-        "aceitacao_replay_limiar_dev": float(np.mean(-escores[classes == 1] >= limiar)),
+        "rejeicao_genuinos_limiar_dev": float(np.mean(-escores[classes == 0] <= limiar)),
+        "aceitacao_replay_limiar_dev": float(np.mean(-escores[classes == 1] > limiar)),
     })
     return resultado
 
