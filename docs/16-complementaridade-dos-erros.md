@@ -30,7 +30,32 @@ O campo ganho_oraculo_sobre_melhor registra esse limite ideal em **quantidade de
 
 Os CSVs mostram as métricas individuais, os pares, os erros por condição e as decisões por gravação. O manifesto registra a origem dos arquivos. As saídas individuais ficam no armazenamento do experimento; a documentação pública pode receber tabelas agregadas conferidas.
 
-O código foi preparado em 31/12/2026. Os testes cobrem alinhamento com linhas em ordens diferentes, IDs duplicados, mistura com eval, divergências de metadados e hashes, inconsistência de escores e métricas, tratamento de empates e preservação das saídas. Os resultados medidos precisam ser registrados após uma execução confirmada em dados reais.
+O código foi preparado em 31/12/2026. Os testes cobrem alinhamento com linhas em ordens diferentes, IDs duplicados, mistura com eval, divergências de metadados e hashes, inconsistência de escores e métricas, tratamento de empates e preservação das saídas. A primeira execução confirmada em dados reais está registrada a seguir.
+
+### Primeira execução confirmada em 31/12/2026
+
+A análise foi executada no serra2, em CPU, e conferida às 12h09. Foram usados os sete mapas da ResNet50 e os sete da EfficientNet-B0, todos com grupo 0 e semente 42. Os 14 modelos tinham terminado. A análise alinhou 19.800 gravações de desenvolvimento, reproduziu as métricas e gerou os 91 pares possíveis. São 273 linhas de pares, considerando a visão total e as duas classes. Os 31 testes automatizados passaram localmente e no servidor.
+
+O código da análise ficou fixado em 2b647b1, em uma cópia isolada. Os checkouts que alimentam as filas de treino continuaram intactos. A saída completa, incluindo decisões por gravação e manifesto, permanece em `~/p1-complementaridade-2019-3112/resultados/execucao_01/`. Nenhum áudio, NPZ ou peso de rede foi carregado pela análise.
+
+As três tabelas agregadas permitem consultar todos os modelos e pares, incluindo os menos favoráveis:
+
+- [Métricas, limiares e erros individuais](resultados/p1-complementaridade-semente42-modelos.csv).
+- [Todos os pares, separados também por classe](resultados/p1-complementaridade-semente42-pares.csv).
+- [Contagem de erros por condição acústica](resultados/p1-complementaridade-semente42-condicoes.csv).
+
+Dois exemplos ajudam a interpretar os dados. O modelo A é ResNet50 + CQT em ambos os casos.
+
+| Modelo B | Erros de A | Erros de B | Erros comuns | Erros de A que B acerta | Jaccard dos erros |
+| --- | --- | --- | --- | --- | --- |
+| ResNet50 + multitaper | 449 | 793 | 173 | 276 | 0,1618 |
+| EfficientNet-B0 + CQT | 449 | 748 | 287 | 162 | 0,3154 |
+
+Nesses pontos operacionais, o multitaper acerta mais dos erros da CQT do que a outra arquitetura com a mesma CQT. Isso é um indício de complementaridade para investigar, sem demonstrar que um ensemble multitaper+CQT funcionará melhor. O multitaper também erra 620 áudios que a CQT acerta. Uma fusão inadequada pode introduzir esses erros.
+
+Os 449 erros da CQT são contados no limiar escolhido pelo t-DCF, com 36 rejeições de genuínos e 413 aceitações de replay. Essa contagem não corresponde ao ponto EER e não deve ser convertida em um novo EER dividindo por 19.800. O EER oficial do checkpoint permanece 1,8889% e seu min t-DCF permanece 0,046172.
+
+Os 173 erros comuns são o resultado de um seletor ideal com acesso aos rótulos. Não são uma predição de ensemble, nem seu EER ou min t-DCF. A próxima investigação de fusão precisa verificar se é possível aproveitar parte da diversidade sem acesso à resposta correta do áudio e com avaliação reservada.
 
 Essa etapa prepara a discussão de diversidade e complementaridade de P2/P3. Os modelos atuais ainda são treinados no mesmo subconjunto acústico do grupo 0. Compará-los não demonstra especialização por salas. A criação e avaliação desses especialistas continua como trabalho posterior. O MoE continua na P4.
 
