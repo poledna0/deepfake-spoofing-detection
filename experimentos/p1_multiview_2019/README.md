@@ -2,6 +2,8 @@
 
 O [capítulo 18](../../docs/18-multiview-cqt-multitaper.md) explica a pergunta, as arquiteturas e o que falta antes do experimento completo. Esta pasta contém os componentes e testes de funcionamento. Não inicia treino na GPU nem muda as filas existentes.
 
+**Prioridade:** preparação antecipada de uma extensão futura. Primeiro completar P1–P3 e obter o MoE de referência com especialistas individuais. Depois retomar os experimentos multiview e sua possível utilização dentro dos experts. A [ordem no plano experimental](../../docs/07-plano-experimental.md#ordem-de-execução-e-preparação-adiantada) distingue código preparado de experimento executado.
+
 | Arquivo | Responsabilidade |
 | --- | --- |
 | dados.py | Validar IDs e carregar as duas vistas em um único dataset |

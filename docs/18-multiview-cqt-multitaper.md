@@ -2,6 +2,8 @@
 
 [Índice](README.md) · [Código e testes](../experimentos/p1_multiview_2019/README.md) · [Complementaridade observada](16-complementaridade-dos-erros.md)
 
+**Posição no cronograma, definida em 31/12/2026:** o código e os testes CPU deste capítulo foram preparados antecipadamente. A execução científica da extensão fica para depois do MoE de referência com especialistas individuais de P3. Consulte a [ordem de execução](07-plano-experimental.md#ordem-de-execução-e-preparação-adiantada). O módulo não é um MoE implementado nem um ensemble interno já treinado.
+
 ## Pergunta e motivação
 
 Queremos investigar se aprender a combinar características da CQT e do multitaper melhora o detector em relação a usar cada representação sozinha. A análise dos modelos individuais mostrou erros complementares no desenvolvimento. Isso motiva uma hipótese, sem garantir que uma rede conjunta consiga aproveitar essa diferença.
@@ -72,4 +74,6 @@ Depois desse teste podemos fechar o orçamento e realizar a comparação no dese
 
 Um expert futuro pode ser um modelo multiview completo. O gate do MoE combinaria as respostas de especialistas treinados em subconjuntos acústicos diferentes. Os modelos atuais do grupo 0 ainda não fornecem essa especialização. Ganho do multiview e ganho do gate são perguntas diferentes e precisam de controles separados.
 
-Enquanto as filas existentes terminam, podemos validar o código em CPU e escrever o protocolo do teste real de memória. Depois vêm a integração ao treinador, a execução controlada de concatenação, a comparação com atenção e a avaliação de generalização das configurações fechadas. Essa sequência evita misturar todas as mudanças em um único resultado difícil de interpretar.
+Enquanto as filas existentes terminam, o código e os testes CPU ficam preservados como preparação antecipada. A prioridade experimental é completar os controles da P1, desenvolver P2/P3 e estabelecer o MoE de referência da P4 com especialistas individuais. O módulo multiview não será acrescentado à fila por estar disponível.
+
+Após estabelecer essa referência, retomaremos a extensão com integração ao treinador, teste real de memória, comparação de concatenação com atenção e avaliação das configurações fechadas. Somente depois poderemos substituir os experts individuais por experts multiview e comparar os dois MoEs. Essa ordem permite investigar separadamente o efeito da fusão das representações e o efeito da fusão adaptativa entre especialistas. A combinação de custos e capacidades diferentes continua exigindo controles; a ordem de execução, por si só, não elimina esses fatores.

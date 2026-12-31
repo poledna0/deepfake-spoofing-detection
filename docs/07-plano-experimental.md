@@ -79,6 +79,23 @@ O treino e a seleção de modelos usarão o PA 2019 simulado. O PA Real 2019 e o
 
 ## P1 — melhor modelo individual
 
+### Ordem de execução e preparação adiantada
+
+Atualização de prioridade em 31/12/2026: primeiro seguir P1–P4 do orientador com modelos individuais como especialistas. A extensão com multiview dentro dos experts será avaliada depois de obter o MoE de referência. A ordem abaixo representa dependências, sem datas de término prometidas.
+
+| Ordem | Etapa | Estado registrado | O que precisa estar pronto antes |
+| --- | --- | --- | --- |
+| 1 | Completar P1: modelos individuais, sementes, canais e controles de condições acústicas | Parcialmente executada; há treinos e controles pendentes | Protocolos e métricas consistentes |
+| 2 | P2: ensemble homogêneo especializado por condições acústicas | Planejado | Especialistas individuais e controles de quantidade/diversidade de dados |
+| 3 | P3: ensemble heterogêneo especializado por condições acústicas | Planejado | Referências individuais e homogêneas, especialistas e análise de complementaridade |
+| 4 | P4 de referência: MoE com os especialistas individuais de P3, inicialmente congelados | Planejado e prioritário em relação à extensão multiview | Especialistas de P3, controles de fusão estática e protocolo de ajuste do gate |
+| 5 | Extensão: comparar modelos multiview por concatenação e atenção com suas referências individuais | Código estrutural e testes CPU já preparados; experimento científico não iniciado | Referência do MoE estabelecida e protocolo adicional fechado |
+| 6 | Extensão: MoE cujos experts são modelos multiview | Hipótese futura; MoE ainda não implementado | MoE de referência e modelos multiview treinados e avaliados |
+
+O [módulo multiview](../experimentos/p1_multiview_2019/README.md) foi preparado antecipadamente, com CQT + multitaper, para adiantar trabalho de engenharia. Isso não equivale a ter concluído um ensemble interno nem um MoE. Os testes sintéticos verificam funcionamento; não demonstram ganho de detecção. O [capítulo 18](18-multiview-cqt-multitaper.md) registra o que já existe e o que falta.
+
+O MoE de referência permitirá investigar o ganho do gate sobre fusões convencionais dos mesmos especialistas. Só depois avaliaremos se mudar a entrada dos experts para multiview agrega benefício. Comparar as duas versões exige manter condições acústicas, IDs, critérios e protocolo de avaliação comparáveis, além de registrar diferenças de parâmetros e custo. O PA 2021 continua reservado e não será usado para escolher essas configurações.
+
 **Pergunta do orientador:** qual arquitetura apresenta a melhor capacidade de generalização entre ambientes acústicos, níveis de dificuldade e bases?
 
 ### Experimentos individuais

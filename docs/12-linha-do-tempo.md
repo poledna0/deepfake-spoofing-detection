@@ -104,6 +104,12 @@ A reconstrução real do par CQT/multitaper em CPU, com commit 19538d0, reproduz
 
 ## 12. Preparação multiview enquanto os treinos individuais continuam
 
+Este item registra quando o código foi preparado. Sua execução científica ficou posicionada mais adiante no [cronograma de dependências](07-plano-experimental.md#ordem-de-execução-e-preparação-adiantada), depois do MoE de referência com especialistas individuais. A data da preparação não determina a prioridade experimental.
+
 Em 31/12/2026, após discutir ensembles dentro de experts e fusão por atenção, o usuário pediu adiantar o código das próximas etapas. Foi criada a pasta [p1_multiview_2019](../experimentos/p1_multiview_2019/README.md), com carregador de vistas pareadas, concatenação, cross-attention bidirecional e teste CPU. O [capítulo 18](18-multiview-cqt-multitaper.md) registra a hipótese, os controles e o que falta integrar antes do experimento completo.
 
 Essa preparação não acrescenta modelos à fila nem modifica os treinos individuais. O teste sintético exercita as duas entradas e a serialização, sem calcular métricas de desempenho. A integração com o treinador científico e o teste real de memória seguem pendentes. Uma eventual melhora com multiview será uma pergunta separada da futura fusão adaptativa de especialistas acústicos no MoE.
+
+### Prioridade esclarecida após a preparação
+
+O usuário definiu que primeiro precisamos do MoE com especialistas individuais para servir de comparação. A sequência passou a ficar explícita no plano: completar P1, executar P2 e P3, estabelecer P4 de referência e, depois, investigar os modelos multiview e o MoE com experts multiview. O código CQT+multitaper já feito permanece disponível, mas não conta como experimento de detecção concluído nem como MoE pronto. Não houve alteração nas filas por essa atualização documental.

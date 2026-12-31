@@ -8,7 +8,7 @@ O [diário dos experimentos](../docs/12-linha-do-tempo.md) registra a ordem de e
 | [p1_generalizacao_2019](p1_generalizacao_2019/README.md) | Quanto o erro aumenta em combinações acústicas inéditas? | Checkpoints congelados e eval de 2019 | Tabela comum dos sete mapas, por condição vista e inédita |
 | [p1_arquiteturas_2019](p1_arquiteturas_2019/README.md) | Qual arquitetura e semente produz resultados mais estáveis? | Protocolos individuais e os mesmos dados de treino/dev | Tabela dos sete mapas por arquitetura e semente |
 | [p1_complementaridade_2019](p1_complementaridade_2019/README.md) | Quais modelos cometem erros diferentes? | Escores dev de checkpoints completos | Pares de modelos, erros por condição e decisões alinhadas por ID, em CPU |
-| [p1_multiview_2019](p1_multiview_2019/README.md) | Como preparar a fusão aprendida de CQT e multitaper? | Duas vistas do mesmo ID | Carregador, concatenação, cross-attention e teste CPU; experimento completo pendente |
+| [p1_multiview_2019](p1_multiview_2019/README.md) | Como preparar a fusão aprendida de CQT e multitaper? | Duas vistas do mesmo ID | Código e teste CPU adiantados; extensão experimental reservada para depois do MoE de referência |
 
 ## Estrutura do código
 
