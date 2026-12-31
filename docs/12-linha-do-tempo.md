@@ -85,3 +85,9 @@ Em 30/12/2026, o usuário pediu comparar a mesma arquitetura com um canal cinza 
 A ResNet50 teve menor min t-DCF em cinco dos sete mapas na semente 42. A comparação completa de canais e a segunda semente ainda faltam. O [capítulo 15](15-resultados-parciais-2019.md) e seu CSV registram os números e as conclusões provisórias, sem substituir a avaliação anterior de generalização.
 
 A fila de canais havia parado em 30/12, na leitura concorrente de um arquivo durante o LPC. Os três modelos completos foram preservados, a tentativa incompleta foi arquivada e os mapas restantes foram retomados em 31/12 às 11h44 com leitura NPY serializada. A conferência de 500 arquivos em oito threads reproduziu a leitura serial. Os ajustes operacionais temporários ficam no servidor. A situação final e a comparação completa serão acrescentadas após a conclusão e a conferência dos demais treinos.
+
+## 10. Análise de complementaridade preparada em paralelo
+
+Em 31/12/2026, enquanto os modelos restantes treinavam, foi preparado o módulo [p1_complementaridade_2019](../experimentos/p1_complementaridade_2019/README.md). Ele analisa escores de desenvolvimento de modelos já concluídos, em CPU, para identificar erros comuns e exclusivos por par e por classe. O [capítulo 16](16-complementaridade-dos-erros.md) explica o motivo, o tratamento dos limiares e as limitações.
+
+Essa análise adianta a investigação de diversidade para P2/P3. Os modelos atuais pertencem ao mesmo grupo acústico, portanto ainda não representam especialistas treinados em salas distintas. O limite ideal calculado com os rótulos não será apresentado como resultado de ensemble. As execuções reais e as conclusões conferidas serão acrescentadas depois de validar as saídas.

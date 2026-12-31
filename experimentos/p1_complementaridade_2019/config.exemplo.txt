@@ -1,0 +1,17 @@
+# Somente checkpoints completos. Caminhos relativos seguem a pasta deste TXT.
+# Exemplo para os sete mapas de cada arquitetura no serra2.
+[modelos]
+resnet50_stft = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/stft
+resnet50_stft_alta = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/stft_alta
+resnet50_multitaper = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/multitaper
+resnet50_lpc = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/lpc
+resnet50_group_delay = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/group_delay
+resnet50_logmel = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/logmel
+resnet50_cqt = ~/p1-protocolos-2019-3012/resultados/resnet50_grupo0_semente42/execucao_01/cqt
+efficientnetb0_stft = ~/p1-arquiteturas-2019-3012/efficientnetb0-stft
+efficientnetb0_stft_alta = ~/p1-arquiteturas-2019-3012/efficientnetb0-stft_alta
+efficientnetb0_multitaper = ~/p1-arquiteturas-2019-3012/efficientnetb0-multitaper
+efficientnetb0_lpc = ~/p1-arquiteturas-2019-3012/efficientnetb0-lpc
+efficientnetb0_group_delay = ~/p1-arquiteturas-2019-3012/efficientnetb0-group_delay
+efficientnetb0_logmel = ~/p1-arquiteturas-2019-3012/efficientnetb0-logmel
+efficientnetb0_cqt = ~/p1-arquiteturas-2019-3012/efficientnetb0-cqt
