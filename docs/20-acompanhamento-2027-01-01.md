@@ -21,6 +21,8 @@ Os pesos e escores concluídos foram preservados. A continuação foi preparada 
 
 A espera roda em tmux e continua após fechar o terminal SSH. Ela não sobrevive a uma reinicialização do servidor. Se a manutenção exigir reinício, conferir novamente os arquivos concluídos e relançar a continuação depois, preservando qualquer tentativa incompleta.
 
+**Conferência adicional às 13h11:** as consultas individuais das GPUs 0 e 1 retornaram o mesmo erro de inicialização da NVML. O problema observado envolve a biblioteca e o módulo NVIDIA compartilhados pelo servidor; mudar apenas o índice da placa não recuperou a consulta. A fila continua aguardando um ambiente em que seja possível conferir disponibilidade e uso dos dispositivos antes de iniciar.
+
 ## Conferência dos resultados
 
 Reproduzimos EER e min t-DCF com as funções oficiais, a partir dos escores salvos dos dois critérios de cada treino completo: **76 checkpoints de 38 treinos**. Todos coincidiram com os resumos registrados. A [tabela parcial de 01/01](resultados/p1-grupo0-parcial-2027-01-01.csv) guarda os checkpoints principais, selecionados por min t-DCF dev, com EER da mesma época e commit de origem.
@@ -47,6 +49,18 @@ Os modelos de canais partem de pesos RGB adaptados, não de um acervo pré-trein
 
 ## Próximas ações
 
+### Conclusões provisórias e decisões que ainda faltam
+
+A CQT segue como representação forte no desenvolvimento, e o melhor checkpoint principal desta consulta é o braço CQT de três canais. A comparação completa dos canais não indica superioridade universal: um canal venceu em cinco mapas pelo min t-DCF, mas perdeu na CQT. Os três canais continuam sendo cópias do mesmo cinza, portanto esse resultado não significa que criamos informação de cor.
+
+A ResNet50 venceu a EfficientNet-B0 em cinco mapas da semente 42. A EfficientNet já tem as duas sementes completas, mas a comparação entre arquiteturas na semente 43 ainda aguarda os quatro mapas da ResNet. A estabilidade da arquitetura não deve ser concluída de uma repetição parcial.
+
+A complementaridade CQT/multitaper foi medida nos modelos da análise do capítulo 16, com seus limiares dev. Isso não é um resultado de ensemble ou MoE, nem foi automaticamente refeito para o novo melhor modelo CQT de canais. Os resultados atuais usam desenvolvimento e não comprovam a transferência para ambientes reais ou para 2021.
+
+### Sequência após a recuperação da GPU
+
 Primeiro, aguardar a recuperação do ambiente da GPU e concluir os quatro mapas pendentes, preservando a execução original. Depois, reproduzir as métricas restantes e consolidar a comparação entre arquiteturas, canais e sementes. As tabelas datadas anteriores permanecem como histórico; não devem ser tratadas como a contagem atual.
+
+Na P1, ainda precisamos fechar os controles de diversidade e quantidade de condições acústicas e avaliar a generalização das configurações congeladas. Os checkpoints novos ainda não receberam a mesma avaliação de 2019 feita com os modelos da rodada anterior. Qualquer nova consulta ao eval 2019 deve declarar que esse teste já foi observado; o PA 2021 permanece reservado. Com esses controles, poderemos preparar especialistas individuais e depois os ensembles homogêneos de P2, heterogêneos de P3 e o MoE de referência de P4.
 
 O próximo experimento científico segue a prioridade do plano do orientador. Os componentes multiview continuam preparados para uma extensão posterior ao MoE de referência e não foram acrescentados à fila. Os ajustes operacionais temporários permanecem somente no servidor.
