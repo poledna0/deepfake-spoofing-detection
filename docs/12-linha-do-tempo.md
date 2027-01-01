@@ -119,3 +119,9 @@ O usuário definiu que primeiro precisamos do MoE com especialistas individuais 
 Em 31/12/2026, o usuário informou o título “MODELAGEM DE REPRESENTAÇÕES LATENTES PARA DETECÇÃO DE ATAQUES DE AUDIO SPOOFING” e pediu uma sequência de estudos para compreender o trabalho. O [capítulo 19](19-plano-de-estudos.md) organiza a orientação inicial e as etapas de programação, matemática, áudio, protocolos, representações, redes, espaço latente, treinamento, métricas, método experimental, ensembles, atenção, MoE e comunicação científica.
 
 Cada etapa tem objetivos, exercício, entrega ou critério de compreensão e referências. O roteiro distingue o título amplo do recorte PA atual e separa estudo de atenção/MoE da prioridade de execução dos experimentos. Essa atualização é educacional e não modifica os protocolos ou as filas.
+
+## 14. Consulta em 01/01/2027 e interrupção do último bloco
+
+Às 13h05, a consulta no servidor encontrou 38 treinos completos. Os cinco primeiros blocos terminaram; na ResNet50 de semente 43 faltam LPC, atraso de grupo, Log-Mel e CQT. O processo havia parado na checagem da GPU às 08h19, com incompatibilidade de biblioteca e módulo NVIDIA. Nenhum driver ou serviço foi alterado pela consulta.
+
+As métricas oficiais dos 76 checkpoints dos modelos completos foram reproduzidas dos escores. O [capítulo 20](20-acompanhamento-2027-01-01.md) registra a tabela atual, os resultados dos dois braços de canais e os limites da interpretação. A continuação foi preparada no servidor para aguardar a recuperação da GPU, sem repetir modelos completos. Os detalhes operacionais temporários permanecem no armazenamento da execução.

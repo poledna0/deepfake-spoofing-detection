@@ -1,5 +1,7 @@
 # P1 · Resultados parciais de arquiteturas e canais
 
+**Registro histórico de 31/12.** A atualização de [01/01/2027](20-acompanhamento-2027-01-01.md) registra 38 treinos completos e a comparação de canais concluída. As contagens abaixo correspondem à consulta anterior e foram preservadas para a linha do tempo.
+
 [Índice](README.md) · [Protocolo de arquiteturas](14-arquiteturas-e-selecao-dupla.md) · [Protocolo de canais](../experimentos/p1_canais_2019/README.md)
 
 ## Estado e fonte da conferência

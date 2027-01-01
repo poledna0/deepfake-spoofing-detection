@@ -6,7 +6,7 @@ Para construir a base do zero e saber o que estudar em sequência, siga o [plano
 
 **Uma gravação da voz certa pode enganar um sistema de reconhecimento de locutor?** Nosso projeto investiga se um detector consegue reconhecer a reprodução de uma gravação mesmo quando mudam a sala, o microfone e o aparelho de reprodução.
 
-Para apresentar o andamento, siga a [linha do tempo](12-linha-do-tempo.md). A preparação, as duas rodadas iniciais e a generalização em 2019 têm resultados conferidos. Os [resultados parciais atuais](15-resultados-parciais-2019.md) e a [complementaridade dos erros](16-complementaridade-dos-erros.md) distinguem o que já foi medido dos controles pendentes. O [guia de reprodução dos números](17-como-reproduzir-cada-numero.md) detalha cada decisão e contagem.
+Para apresentar o andamento, siga a [linha do tempo](12-linha-do-tempo.md). A preparação, as duas rodadas iniciais e a generalização em 2019 têm resultados conferidos. A [consulta de 01/01](20-acompanhamento-2027-01-01.md) e a [complementaridade dos erros](16-complementaridade-dos-erros.md) distinguem o que já foi medido dos controles pendentes. O [guia de reprodução dos números](17-como-reproduzir-cada-numero.md) detalha cada decisão e contagem.
 
 ## O que o orientador pediu e onde entra a nossa ideia
 
@@ -37,6 +37,7 @@ A [representação híbrida](06-modelos-e-metricas.md#representação-híbrida) 
 | Reproduzir uma afirmação numérica | [17 · Da gravação à contagem](17-como-reproduzir-cada-numero.md) | Reconstruir decisões, conferir os 276 exemplos e entender quais arquivos sustentam cada conta. |
 | Preparar duas vistas no mesmo modelo | [18 · CQT + multitaper](18-multiview-cqt-multitaper.md) | Entender concatenação, cross-attention, pareamento e controles antes de treinar. |
 | Construir a base teórica em sequência | [19 · Plano de estudos](19-plano-de-estudos.md) | Seguir as etapas, praticar exercícios e conferir o entendimento de cada conceito da pesquisa. |
+| Consultar a situação conferida em 01/01 | [20 · Andamento dos treinos](20-acompanhamento-2027-01-01.md) | Distinguir os 38 treinos concluídos, os quatro pendentes e a comparação de canais já completa. |
 
 **Primeira leitura:** para formação de base, siga a sequência do capítulo 19. Para uma visita rápida ao projeto, estude 01 e 02 com as imagens abertas, siga uma gravação pelo capítulo 04, leia 06 e 07 e ensaie o capítulo 09. Os capítulos 03 e 05 servem de referência na hora de executar o código.
 
